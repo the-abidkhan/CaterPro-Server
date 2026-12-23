@@ -1,4 +1,3 @@
-
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { createRequire } from "node:module";
@@ -35,6 +34,10 @@ export const auth = betterAuth({
         required: false,
         defaultValue: true,
         input: false,
+      },
+      phone: {
+        type: "string",
+        required: false,
       },
     },
   },
