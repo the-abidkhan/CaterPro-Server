@@ -15,12 +15,82 @@ const getBookings = async (
   next: NextFunction
 ) => {
   try {
-    const bookings = await getAllBookings();
+    const getQueryValue = (value: unknown): string => {
+      return typeof value === "string" ? value : "";
+    };
+
+    const page = Number(getQueryValue(req.query.page)) || 1;
+    const limit = Number(getQueryValue(req.query.limit)) || 10;
+    const sortValue = getQueryValue(req.query.sort);
+
+    const status = getQueryValue(req.query.status);
+    const search = getQueryValue(req.query.search);
+    const fromDate = getQueryValue(req.query.fromDate);
+    const toDate = getQueryValue(req.query.toDate);
+
+    const allowedStatuses = [
+      "Pending",
+      "Confirmed",
+      "Rejected",
+      "Cancelled",
+    ];
+
+    if (
+      !Number.isInteger(page) ||
+      page < 1 ||
+      !Number.isInteger(limit) ||
+      limit < 1 ||
+      limit > 100
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid page or limit. Limit must be between 1 and 100.",
+      });
+      return;
+    }
+
+    if (status && !allowedStatuses.includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid booking status filter",
+      });
+      return;
+    }
+
+    if (
+      (fromDate && Number.isNaN(Date.parse(fromDate))) ||
+      (toDate && Number.isNaN(Date.parse(toDate)))
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid date filter",
+      });
+      return;
+    }
+
+    if (fromDate && toDate && fromDate > toDate) {
+      res.status(400).json({
+        success: false,
+        message: "fromDate cannot be later than toDate",
+      });
+      return;
+    }
+
+    const result = await getAllBookings({
+      search,
+      status,
+      fromDate,
+      toDate,
+      page,
+      limit,
+      sort: sortValue === "oldest" ? "oldest" : "newest",
+    });
 
     res.status(200).json({
       success: true,
       message: "Bookings retrieved successfully",
-      data: bookings,
+      data: result.bookings,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);

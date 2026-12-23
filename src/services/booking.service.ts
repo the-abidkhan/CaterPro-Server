@@ -10,14 +10,67 @@ type CreateBookingData = {
   guests: number;
 };
 
-const getAllBookings = async () => {
-  const database = getDB();
+type BookingQuery = {
+  search?: string;
+  status?: string;
+  fromDate?: string;
+  toDate?: string;
+  page: number;
+  limit: number;
+  sort: "newest" | "oldest";
+};
 
-  return await database
-    .collection<Booking>("bookings")
-    .find()
-    .sort({ createdAt: -1 })
-    .toArray();
+const getAllBookings = async (query: BookingQuery) => {
+  const database = getDB();
+  const collection = database.collection<Booking>("bookings");
+
+  const filter: Record<string, unknown> = {};
+
+  if (query.search) {
+    const searchText = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+    filter.$or = [
+      { customer: { $regex: searchText, $options: "i" } },
+      { event: { $regex: searchText, $options: "i" } },
+      { package: { $regex: searchText, $options: "i" } },
+    ];
+  }
+
+  if (query.status) {
+    filter.status = query.status;
+  }
+
+  if (query.fromDate || query.toDate) {
+    const dateFilter: Record<string, string> = {};
+
+    if (query.fromDate) dateFilter.$gte = query.fromDate;
+    if (query.toDate) dateFilter.$lte = query.toDate;
+
+    filter.date = dateFilter;
+  }
+
+  const skip = (query.page - 1) * query.limit;
+  const sortOrder = query.sort === "oldest" ? 1 : -1;
+
+  const [bookings, totalBookings] = await Promise.all([
+    collection
+      .find(filter)
+      .sort({ createdAt: sortOrder })
+      .skip(skip)
+      .limit(query.limit)
+      .toArray(),
+    collection.countDocuments(filter),
+  ]);
+
+  return {
+    bookings,
+    pagination: {
+      currentPage: query.page,
+      limit: query.limit,
+      totalBookings,
+      totalPages: Math.ceil(totalBookings / query.limit),
+    },
+  };
 };
 
 const createBooking = async (bookingData: CreateBookingData) => {
