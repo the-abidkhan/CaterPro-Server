@@ -3,6 +3,7 @@ import express, { RequestHandler } from "express";
 import cors from "cors";
 import packageRoutes from "./routes/package.routes";
 import bookingRoutes from "./routes/booking.routes";
+import { requireAuth } from "./middleware/auth";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -37,7 +38,7 @@ app.use(
   })
 );
 
-// Better Auth route must come before express.json()
+// Better Auth must be mounted before express.json()
 app.all("/api/auth/{*any}", handleBetterAuth);
 
 app.use(express.json());
@@ -50,6 +51,15 @@ app.get("/health", (req, res) => {
   res.status(200).json({
     success: true,
     message: "CaterPro API is healthy",
+  });
+});
+
+// Logged-in user information
+app.get("/api/me", requireAuth, (req, res) => {
+  res.status(200).json({
+    success: true,
+    message: "User session retrieved successfully",
+    data: res.locals.user,
   });
 });
 
