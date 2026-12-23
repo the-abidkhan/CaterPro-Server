@@ -12,6 +12,7 @@ import adminPackageRoutes from "./routes/adminPackage.routes";
 import adminBookingRoutes from "./routes/adminBooking.routes";
 import adminPaymentRoutes from "./routes/adminPayment.routes";
 import adminSettingsRoutes from "./routes/adminSettings.routes";
+import paymentRoutes from "./routes/payment.routes";
 
 const app = express();
 
@@ -79,6 +80,7 @@ app.use("/api/admin/packages", adminPackageRoutes);
 app.use("/api/admin/bookings", adminBookingRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
+app.use("/api/payments", paymentRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
