@@ -7,14 +7,35 @@ import {
   editPackage,
   changePackageStatus,
 } from "../controllers/package.controller";
+import { requireAuth } from "../middleware/auth";
+import { authorizeRoles } from "../middleware/role";
 
 const router = Router();
 
+// Public package routes
 router.get("/", getPackages);
-router.post("/", createNewPackage);
-
 router.get("/:id", getSinglePackage);
-router.patch("/:id", editPackage);
-router.patch("/:id/status", changePackageStatus);
+
+// Manager and Admin only
+router.post(
+  "/",
+  requireAuth,
+  authorizeRoles("manager", "admin"),
+  createNewPackage
+);
+
+router.patch(
+  "/:id",
+  requireAuth,
+  authorizeRoles("manager", "admin"),
+  editPackage
+);
+
+router.patch(
+  "/:id/status",
+  requireAuth,
+  authorizeRoles("manager", "admin"),
+  changePackageStatus
+);
 
 export default router;
