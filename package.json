@@ -1,4 +1,3 @@
-
 {
   "name": "caterpro-server",
   "version": "1.0.0",
@@ -16,6 +15,7 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "@better-auth/mongo-adapter": "^1.7.31",
     "@google/genai": "^3.12.0",
     "better-auth": "^1.7.31",
     "cors": "^2.8.6",
