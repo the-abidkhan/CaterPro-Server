@@ -24,6 +24,14 @@ const requireAuth = async (
       return;
     }
 
+    if (session.user.isActive === false) {
+      res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated.",
+      });
+      return;
+    }
+
     res.locals.user = session.user;
     res.locals.session = session.session;
 

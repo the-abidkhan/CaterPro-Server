@@ -7,6 +7,7 @@ import { requireAuth } from "./middleware/auth";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 import customerBookingRoutes from "./routes/customerBooking.routes";
 import adminRoutes from "./routes/admin.routes";
+import adminUserRoutes from "./routes/adminUser.routes";
 
 const app = express();
 
@@ -69,6 +70,7 @@ app.use("/api/packages", packageRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/customer/bookings", customerBookingRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/admin/users", adminUserRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
