@@ -36,15 +36,16 @@ const setAuthenticatedCustomer = (
 ) => {
   const user = res.locals.user;
 
-  if (!user) {
+  if (!user || !user.email) {
     res.status(401).json({
       success: false,
-      message: "Please login first",
+      message: "Customer account information not found",
     });
     return;
   }
 
-  req.body.customer = user.name || user.email;
+  // Store authenticated email instead of trusting the submitted customer name.
+  req.body.customer = user.email;
 
   next();
 };
