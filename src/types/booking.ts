@@ -1,4 +1,3 @@
-
 import { Document } from "mongodb";
 
 export interface Booking extends Document {
@@ -9,7 +8,16 @@ export interface Booking extends Document {
   date: string;
   guests: number;
   amount: number;
+
   status: "Pending" | "Confirmed" | "Rejected" | "Cancelled";
-  eventStatus?: "Confirmed" | "Preparation" | "In Progress" | "Completed";
+
+  eventStatus?:
+    | "Confirmed"
+    | "Preparation"
+    | "In Progress"
+    | "Completed";
+
+  paymentStatus?: "Unpaid" | "Paid";
+
   createdAt: Date;
 }

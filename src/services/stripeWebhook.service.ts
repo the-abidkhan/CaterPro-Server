@@ -1,14 +1,9 @@
 import { getDB } from "../config/database";
 import type { Payment } from "../types/payment";
+import type Stripe from "stripe";
 
 const saveSuccessfulPayment = async (
-  session: {
-    id: string;
-    payment_status: string;
-    currency: string | null;
-    amount_total: number | null;
-    metadata: StripeMetadata | null;
-  }
+  session: Stripe.Checkout.Session
 ) => {
   if (session.payment_status !== "paid") {
     return;
@@ -31,10 +26,11 @@ const saveSuccessfulPayment = async (
     id: bookingId,
     customer: customerEmail,
     status: "Confirmed",
+    eventStatus: "Completed",
   });
 
   if (!booking) {
-    throw new Error("Related confirmed booking not found");
+    throw new Error("Completed booking not found");
   }
 
   const expectedAmount = Math.round(Number(booking.amount) * 100);
@@ -60,11 +56,11 @@ const saveSuccessfulPayment = async (
     { $setOnInsert: payment },
     { upsert: true }
   );
-};
 
-type StripeMetadata = {
-  bookingId?: string;
-  customerEmail?: string;
+  await database.collection("bookings").updateOne(
+    { id: bookingId, customer: customerEmail },
+    { $set: { paymentStatus: "Paid" } }
+  );
 };
 
 export { saveSuccessfulPayment };

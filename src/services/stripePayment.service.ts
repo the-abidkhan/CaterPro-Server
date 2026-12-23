@@ -11,10 +11,11 @@ const createCheckoutSession = async (
     id: bookingId,
     customer: customerEmail,
     status: "Confirmed",
+    eventStatus: "Completed",
   });
 
   if (!booking) {
-    throw new Error("Confirmed booking not found");
+    throw new Error("Completed booking not found");
   }
 
   const existingPayment = await database.collection("payments").findOne({
@@ -37,7 +38,6 @@ const createCheckoutSession = async (
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: customerEmail,
-
     line_items: [
       {
         price_data: {
@@ -50,12 +50,10 @@ const createCheckoutSession = async (
         quantity: 1,
       },
     ],
-
     metadata: {
       bookingId,
       customerEmail,
     },
-
     success_url: `${clientUrl}/dashboard/customer/payments?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${clientUrl}/dashboard/customer/bookings`,
   });

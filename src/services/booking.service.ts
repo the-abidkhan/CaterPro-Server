@@ -102,6 +102,7 @@ const createBooking = async (bookingData: CreateBookingData) => {
     guests: bookingData.guests,
     amount,
     status: "Pending",
+    paymentStatus: "Unpaid",
     createdAt: new Date(),
   };
 
