@@ -2,6 +2,7 @@
 import express from "express";
 import cors from "cors";
 import packageRoutes from "./routes/package.routes";
+import bookingRoutes from "./routes/booking.routes";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 
 const app = express();
@@ -29,10 +30,11 @@ app.get("/health", (req, res) => {
 // Package API
 app.use("/api/packages", packageRoutes);
 
-// Handle unknown routes
-app.use(notFound);
+// Booking API
+app.use("/api/bookings", bookingRoutes);
 
-// Handle application errors
+// Error handling
+app.use(notFound);
 app.use(errorHandler);
 
 export default app;

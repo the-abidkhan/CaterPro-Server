@@ -1,0 +1,15 @@
+
+import { Document } from "mongodb";
+
+export interface Booking extends Document {
+  id: string;
+  customer: string;
+  event: string;
+  package: string;
+  date: string;
+  guests: number;
+  amount: number;
+  status: "Pending" | "Confirmed" | "Rejected" | "Cancelled";
+  eventStatus?: "Confirmed" | "Preparation" | "In Progress" | "Completed";
+  createdAt: Date;
+}
