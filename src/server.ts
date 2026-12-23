@@ -5,8 +5,10 @@ dotenv.config();
 
 import app from "./app";
 import { connectDB } from "./config/database";
+import { validateEnv } from "./config/env";
 
-const PORT = process.env.PORT || 5000;
+const config = validateEnv();
+const PORT = config.port;
 
 const startServer = async () => {
   try {

@@ -18,6 +18,8 @@ const connectDB = async () => {
 
     database = client.db(process.env.DB_NAME || "caterpro");
 
+    await database.command({ ping: 1 });
+
     console.log("MongoDB connected successfully!");
   } catch (error) {
     console.error("MongoDB connection failed:", error);
@@ -33,4 +35,11 @@ const getDB = () => {
   return database;
 };
 
-export { connectDB, getDB };
+const closeDB = async () => {
+  if (client) {
+    await client.close();
+    console.log("MongoDB connection closed.");
+  }
+};
+
+export { connectDB, getDB, closeDB };
