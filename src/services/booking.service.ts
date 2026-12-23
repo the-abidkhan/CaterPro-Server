@@ -10,6 +10,16 @@ type CreateBookingData = {
   guests: number;
 };
 
+const getAllBookings = async () => {
+  const database = getDB();
+
+  return await database
+    .collection<Booking>("bookings")
+    .find()
+    .sort({ createdAt: -1 })
+    .toArray();
+};
+
 const createBooking = async (bookingData: CreateBookingData) => {
   const database = getDB();
 
@@ -50,7 +60,53 @@ const createBooking = async (bookingData: CreateBookingData) => {
 const getBookingById = async (id: string) => {
   const database = getDB();
 
-  return await database.collection<Booking>("bookings").findOne({ id });
+  return await database
+    .collection<Booking>("bookings")
+    .findOne({ id });
 };
 
-export { createBooking, getBookingById };
+const updateBookingStatus = async (
+  id: string,
+  status: Booking["status"]
+) => {
+  const database = getDB();
+  const collection = database.collection<Booking>("bookings");
+
+  const result = await collection.updateOne(
+    { id },
+    { $set: { status } }
+  );
+
+  if (result.matchedCount === 0) {
+    return null;
+  }
+
+  return await collection.findOne({ id });
+};
+
+const updateEventStatus = async (
+  id: string,
+  eventStatus: NonNullable<Booking["eventStatus"]>
+) => {
+  const database = getDB();
+  const collection = database.collection<Booking>("bookings");
+
+  const result = await collection.updateOne(
+    { id, status: "Confirmed" },
+    { $set: { eventStatus } }
+  );
+
+  if (result.matchedCount === 0) {
+    return null;
+  }
+
+  return await collection.findOne({ id });
+};
+
+export {
+  getAllBookings,
+  createBooking,
+  getBookingById,
+  updateBookingStatus,
+  updateEventStatus,
+};
