@@ -9,6 +9,7 @@ import customerBookingRoutes from "./routes/customerBooking.routes";
 import adminRoutes from "./routes/admin.routes";
 import adminUserRoutes from "./routes/adminUser.routes";
 import adminPackageRoutes from "./routes/adminPackage.routes";
+import adminBookingRoutes from "./routes/adminBooking.routes";
 
 const app = express();
 
@@ -73,6 +74,7 @@ app.use("/api/customer/bookings", customerBookingRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/packages", adminPackageRoutes);
+app.use("/api/admin/bookings", adminBookingRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
