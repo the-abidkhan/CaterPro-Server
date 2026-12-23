@@ -1,12 +1,19 @@
-
 import Stripe from "stripe";
 
-const secretKey = process.env.STRIPE_SECRET_KEY;
+let stripe: Stripe | null = null;
 
-if (!secretKey) {
-  throw new Error("STRIPE_SECRET_KEY is missing in .env");
-}
+const getStripe = () => {
+  const secretKey = process.env.STRIPE_SECRET_KEY;
 
-const stripe = new Stripe(secretKey);
+  if (!secretKey) {
+    throw new Error("STRIPE_SECRET_KEY is missing in .env");
+  }
 
-export default stripe;
+  if (!stripe) {
+    stripe = new Stripe(secretKey);
+  }
+
+  return stripe;
+};
+
+export { getStripe };

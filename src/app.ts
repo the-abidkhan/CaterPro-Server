@@ -1,4 +1,3 @@
-
 import express, { RequestHandler } from "express";
 import cors from "cors";
 import packageRoutes from "./routes/package.routes";
@@ -14,6 +13,7 @@ import adminPaymentRoutes from "./routes/adminPayment.routes";
 import adminSettingsRoutes from "./routes/adminSettings.routes";
 import paymentRoutes from "./routes/payment.routes";
 import stripePaymentRoutes from "./routes/stripePayment.routes";
+import stripeWebhookRoutes from "./routes/stripeWebhook.routes";
 
 const app = express();
 
@@ -83,6 +83,7 @@ app.use("/api/admin/payments", adminPaymentRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/payment", stripePaymentRoutes);
+app.use("/api/payment/webhook", stripeWebhookRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

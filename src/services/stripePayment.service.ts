@@ -1,6 +1,5 @@
-
 import { getDB } from "../config/database";
-import stripe from "../config/stripe";
+import { getStripe } from "../config/stripe";
 
 const createCheckoutSession = async (
   bookingId: string,
@@ -18,12 +17,10 @@ const createCheckoutSession = async (
     throw new Error("Confirmed booking not found");
   }
 
-  const existingPayment = await database
-    .collection("payments")
-    .findOne({
-      bookingId,
-      status: "Paid",
-    });
+  const existingPayment = await database.collection("payments").findOne({
+    bookingId,
+    status: "Paid",
+  });
 
   if (existingPayment) {
     throw new Error("This booking has already been paid");
@@ -35,12 +32,12 @@ const createCheckoutSession = async (
     throw new Error("Invalid booking amount");
   }
 
-  const clientUrl =
-    process.env.CLIENT_URL || "http://localhost:3000";
+  const clientUrl = process.env.CLIENT_URL || "http://localhost:3000";
 
-  const session = await stripe.checkout.sessions.create({
+  const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     customer_email: customerEmail,
+
     line_items: [
       {
         price_data: {
@@ -53,10 +50,12 @@ const createCheckoutSession = async (
         quantity: 1,
       },
     ],
+
     metadata: {
       bookingId,
       customerEmail,
     },
+
     success_url: `${clientUrl}/dashboard/customer/payments?session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${clientUrl}/dashboard/customer/bookings`,
   });
