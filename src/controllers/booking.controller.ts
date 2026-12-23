@@ -103,19 +103,48 @@ const createNewBooking = async (
   next: NextFunction
 ) => {
   try {
-    const { customer, event, package: packageName, date, guests } = req.body;
+    const body = req.body || {};
+
+    const customer =
+      typeof body.customer === "string" ? body.customer.trim() : "";
+    const event =
+      typeof body.event === "string" ? body.event.trim() : "";
+    const packageName =
+      typeof body.package === "string" ? body.package.trim() : "";
+    const date = typeof body.date === "string" ? body.date : "";
+    const guests = body.guests;
+
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    const parsedDate = new Date(`${date}T00:00:00.000Z`);
+    const validDate =
+      datePattern.test(date) &&
+      !Number.isNaN(parsedDate.getTime()) &&
+      parsedDate.toISOString().slice(0, 10) === date;
 
     if (
       !customer ||
       !event ||
       !packageName ||
-      !date ||
+      !validDate ||
       !Number.isInteger(guests) ||
       guests <= 0
     ) {
       res.status(400).json({
         success: false,
-        message: "Please provide valid booking information",
+        message:
+          "Please provide a valid customer, event, package, date and guest count.",
+      });
+      return;
+    }
+
+    if (
+      customer.length > 100 ||
+      event.length > 100 ||
+      packageName.length > 100
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Customer, event and package names must be under 100 characters.",
       });
       return;
     }
@@ -181,7 +210,7 @@ const changeBookingStatus = async (
 ) => {
   try {
     const bookingId = req.params.id;
-    const { status } = req.body;
+    const { status } = req.body || {};
 
     const allowedStatuses: Booking["status"][] = [
       "Pending",
@@ -202,6 +231,31 @@ const changeBookingStatus = async (
       res.status(400).json({
         success: false,
         message: "Invalid booking status",
+      });
+      return;
+    }
+
+    const existingBooking = await getBookingById(bookingId);
+
+    if (!existingBooking) {
+      res.status(404).json({
+        success: false,
+        message: "Booking not found",
+      });
+      return;
+    }
+
+    const allowedTransitions: Record<string, string[]> = {
+      Pending: ["Confirmed", "Rejected", "Cancelled"],
+      Confirmed: ["Cancelled"],
+      Rejected: [],
+      Cancelled: [],
+    };
+
+    if (!allowedTransitions[existingBooking.status]?.includes(status)) {
+      res.status(400).json({
+        success: false,
+        message: `Booking cannot change from ${existingBooking.status} to ${status}`,
       });
       return;
     }
@@ -233,7 +287,7 @@ const changeEventStatus = async (
 ) => {
   try {
     const bookingId = req.params.id;
-    const { eventStatus } = req.body;
+    const { eventStatus } = req.body || {};
 
     const allowedStatuses: NonNullable<Booking["eventStatus"]>[] = [
       "Confirmed",
@@ -254,6 +308,37 @@ const changeEventStatus = async (
       res.status(400).json({
         success: false,
         message: "Invalid event status",
+      });
+      return;
+    }
+
+    const existingBooking = await getBookingById(bookingId);
+
+    if (!existingBooking || existingBooking.status !== "Confirmed") {
+      res.status(404).json({
+        success: false,
+        message: "Confirmed booking not found",
+      });
+      return;
+    }
+
+    const eventStatusOrder: NonNullable<Booking["eventStatus"]>[] = [
+      "Confirmed",
+      "Preparation",
+      "In Progress",
+      "Completed",
+    ];
+
+    const currentIndex = existingBooking.eventStatus
+      ? eventStatusOrder.indexOf(existingBooking.eventStatus)
+      : -1;
+
+    const nextIndex = eventStatusOrder.indexOf(eventStatus);
+
+    if (nextIndex !== currentIndex + 1) {
+      res.status(400).json({
+        success: false,
+        message: "Event status must follow the correct order.",
       });
       return;
     }
