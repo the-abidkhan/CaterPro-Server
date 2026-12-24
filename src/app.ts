@@ -1,7 +1,9 @@
+
 import express, { RequestHandler } from "express";
 import cors from "cors";
 import packageRoutes from "./routes/package.routes";
 import bookingRoutes from "./routes/booking.routes";
+import categoryRoutes from "./routes/category.routes";
 import { requireAuth } from "./middleware/auth";
 import { notFound, errorHandler } from "./middleware/errorHandler";
 import customerBookingRoutes from "./routes/customerBooking.routes";
@@ -19,11 +21,7 @@ const app = express();
 
 let authHandler: RequestHandler | null = null;
 
-const handleBetterAuth: RequestHandler = async (
-  req,
-  res,
-  next
-) => {
+const handleBetterAuth: RequestHandler = async (req, res, next) => {
   try {
     if (!authHandler) {
       const [{ toNodeHandler }, { auth }] = await Promise.all([
@@ -47,7 +45,6 @@ app.use(
   })
 );
 
-// Better Auth must be mounted before express.json()
 app.all("/api/auth/{*any}", handleBetterAuth);
 
 app.use(express.json());
@@ -63,7 +60,6 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Logged-in user information
 app.get("/api/me", requireAuth, (req, res) => {
   res.status(200).json({
     success: true,
@@ -73,6 +69,7 @@ app.get("/api/me", requireAuth, (req, res) => {
 });
 
 app.use("/api/packages", packageRoutes);
+app.use("/api/categories", categoryRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/customer/bookings", customerBookingRoutes);
 app.use("/api/admin", adminRoutes);
