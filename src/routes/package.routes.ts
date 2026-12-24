@@ -1,11 +1,12 @@
-
 import { Router } from "express";
 import {
   getPackages,
+  getManagerPackageList,
   getSinglePackage,
   createNewPackage,
   editPackage,
   changePackageStatus,
+  removePackage,
 } from "../controllers/package.controller";
 import { requireAuth } from "../middleware/auth";
 import { authorizeRoles } from "../middleware/role";
@@ -14,9 +15,16 @@ const router = Router();
 
 // Public package routes
 router.get("/", getPackages);
-router.get("/:id", getSinglePackage);
 
-// Manager and Admin only
+// Manager's own packages
+router.get(
+  "/manage",
+  requireAuth,
+  authorizeRoles("manager"),
+  getManagerPackageList
+);
+
+// Manager and Admin package management
 router.post(
   "/",
   requireAuth,
@@ -37,5 +45,15 @@ router.patch(
   authorizeRoles("manager", "admin"),
   changePackageStatus
 );
+
+router.delete(
+  "/:id",
+  requireAuth,
+  authorizeRoles("manager", "admin"),
+  removePackage
+);
+
+// Public single package route
+router.get("/:id", getSinglePackage);
 
 export default router;

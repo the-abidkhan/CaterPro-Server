@@ -1,4 +1,3 @@
-
 import express, { RequestHandler } from "express";
 import cors from "cors";
 import packageRoutes from "./routes/package.routes";
@@ -47,6 +46,10 @@ app.use(
 
 app.all("/api/auth/{*any}", handleBetterAuth);
 
+// Stripe webhook must receive the original raw request body.
+app.use("/api/payment/webhook", stripeWebhookRoutes);
+
+// Parse JSON for all remaining API routes.
 app.use(express.json());
 
 app.get("/", (req, res) => {
@@ -83,7 +86,6 @@ app.use("/api/admin/settings", adminSettingsRoutes);
 
 app.use("/api/payments", paymentRoutes);
 app.use("/api/payment", stripePaymentRoutes);
-app.use("/api/payment/webhook", stripeWebhookRoutes);
 
 app.use(notFound);
 app.use(errorHandler);

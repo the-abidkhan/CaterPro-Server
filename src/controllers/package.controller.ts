@@ -1,11 +1,12 @@
-
 import { Request, Response, NextFunction } from "express";
 import {
   getAllPackages,
   getPackageById,
+  getManagerPackages,
   createPackage,
   updatePackage,
   updatePackageStatus,
+  deletePackage,
 } from "../services/package.service";
 import { CateringPackage } from "../types/package";
 
@@ -20,6 +21,26 @@ const getPackages = async (
     res.status(200).json({
       success: true,
       message: "Packages retrieved successfully",
+      data: packages,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getManagerPackageList = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const user = res.locals.user;
+
+    const packages = await getManagerPackages(user.id);
+
+    res.status(200).json({
+      success: true,
+      message: "Manager packages retrieved successfully",
       data: packages,
     });
   } catch (error) {
@@ -70,6 +91,7 @@ const createNewPackage = async (
 ) => {
   try {
     const body = req.body || {};
+    const user = res.locals.user;
 
     const id = typeof body.id === "string" ? body.id.trim() : "";
     const name = typeof body.name === "string" ? body.name.trim() : "";
@@ -118,6 +140,7 @@ const createNewPackage = async (
       price,
       minGuests,
       description,
+      managerId: user.role === "manager" ? user.id : undefined,
     });
 
     res.status(201).json({
@@ -138,6 +161,7 @@ const editPackage = async (
   try {
     const id = req.params.id;
     const body = req.body || {};
+    const user = res.locals.user;
 
     if (typeof id !== "string") {
       res.status(400).json({
@@ -184,18 +208,19 @@ const editPackage = async (
       return;
     }
 
-    const packageData = await updatePackage(id, {
-      name,
-      category,
-      description,
-      price,
-      minGuests,
-    });
+    const managerId =
+      user.role === "manager" ? user.id : undefined;
+
+    const packageData = await updatePackage(
+      id,
+      { name, category, description, price, minGuests },
+      managerId
+    );
 
     if (!packageData) {
       res.status(404).json({
         success: false,
-        message: "Package not found",
+        message: "Package not found or you do not own this package",
       });
       return;
     }
@@ -218,6 +243,7 @@ const changePackageStatus = async (
   try {
     const id = req.params.id;
     const { status } = req.body || {};
+    const user = res.locals.user;
 
     const allowedStatuses: CateringPackage["status"][] = [
       "Active",
@@ -240,12 +266,19 @@ const changePackageStatus = async (
       return;
     }
 
-    const packageData = await updatePackageStatus(id, status);
+    const managerId =
+      user.role === "manager" ? user.id : undefined;
+
+    const packageData = await updatePackageStatus(
+      id,
+      status,
+      managerId
+    );
 
     if (!packageData) {
       res.status(404).json({
         success: false,
-        message: "Package not found",
+        message: "Package not found or you do not own this package",
       });
       return;
     }
@@ -260,10 +293,51 @@ const changePackageStatus = async (
   }
 };
 
+const removePackage = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const id = req.params.id;
+    const user = res.locals.user;
+
+    if (typeof id !== "string") {
+      res.status(400).json({
+        success: false,
+        message: "Invalid package ID",
+      });
+      return;
+    }
+
+    const managerId =
+      user.role === "manager" ? user.id : undefined;
+
+    const deleted = await deletePackage(id, managerId);
+
+    if (!deleted) {
+      res.status(404).json({
+        success: false,
+        message: "Package not found or you do not own this package",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      message: "Package deleted successfully",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 export {
   getPackages,
+  getManagerPackageList,
   getSinglePackage,
   createNewPackage,
   editPackage,
   changePackageStatus,
+  removePackage,
 };

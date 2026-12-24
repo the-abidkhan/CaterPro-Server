@@ -1,4 +1,3 @@
-
 import { Document } from "mongodb";
 
 export interface CateringPackage extends Document {
@@ -9,4 +8,5 @@ export interface CateringPackage extends Document {
   minGuests: number;
   description: string;
   status: "Active" | "Inactive";
+  managerId?: string;
 }
