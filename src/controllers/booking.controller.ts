@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from "express";
 import {
   getAllBookings,
@@ -15,6 +14,8 @@ const getBookings = async (
   next: NextFunction
 ) => {
   try {
+    const user = res.locals.user;
+
     const getQueryValue = (value: unknown): string => {
       return typeof value === "string" ? value : "";
     };
@@ -81,6 +82,7 @@ const getBookings = async (
       status,
       fromDate,
       toDate,
+      managerId: user.role === "manager" ? user.id : undefined,
       page,
       limit,
       sort: sortValue === "oldest" ? "oldest" : "newest",
@@ -116,6 +118,7 @@ const createNewBooking = async (
 
     const datePattern = /^\d{4}-\d{2}-\d{2}$/;
     const parsedDate = new Date(`${date}T00:00:00.000Z`);
+
     const validDate =
       datePattern.test(date) &&
       !Number.isNaN(parsedDate.getTime()) &&
@@ -144,7 +147,8 @@ const createNewBooking = async (
     ) {
       res.status(400).json({
         success: false,
-        message: "Customer, event and package names must be under 100 characters.",
+        message:
+          "Customer, event and package names must be under 100 characters.",
       });
       return;
     }
@@ -174,6 +178,7 @@ const getSingleBooking = async (
 ) => {
   try {
     const bookingId = req.params.id;
+    const user = res.locals.user;
 
     if (typeof bookingId !== "string") {
       res.status(400).json({
@@ -183,7 +188,10 @@ const getSingleBooking = async (
       return;
     }
 
-    const booking = await getBookingById(bookingId);
+    const managerId =
+      user.role === "manager" ? user.id : undefined;
+
+    const booking = await getBookingById(bookingId, managerId);
 
     if (!booking) {
       res.status(404).json({
@@ -211,6 +219,7 @@ const changeBookingStatus = async (
   try {
     const bookingId = req.params.id;
     const { status } = req.body || {};
+    const user = res.locals.user;
 
     const allowedStatuses: Booking["status"][] = [
       "Pending",
@@ -235,7 +244,13 @@ const changeBookingStatus = async (
       return;
     }
 
-    const existingBooking = await getBookingById(bookingId);
+    const managerId =
+      user.role === "manager" ? user.id : undefined;
+
+    const existingBooking = await getBookingById(
+      bookingId,
+      managerId
+    );
 
     if (!existingBooking) {
       res.status(404).json({
@@ -260,7 +275,11 @@ const changeBookingStatus = async (
       return;
     }
 
-    const booking = await updateBookingStatus(bookingId, status);
+    const booking = await updateBookingStatus(
+      bookingId,
+      status,
+      managerId
+    );
 
     if (!booking) {
       res.status(404).json({
@@ -288,6 +307,7 @@ const changeEventStatus = async (
   try {
     const bookingId = req.params.id;
     const { eventStatus } = req.body || {};
+    const user = res.locals.user;
 
     const allowedStatuses: NonNullable<Booking["eventStatus"]>[] = [
       "Confirmed",
@@ -312,7 +332,13 @@ const changeEventStatus = async (
       return;
     }
 
-    const existingBooking = await getBookingById(bookingId);
+    const managerId =
+      user.role === "manager" ? user.id : undefined;
+
+    const existingBooking = await getBookingById(
+      bookingId,
+      managerId
+    );
 
     if (!existingBooking || existingBooking.status !== "Confirmed") {
       res.status(404).json({
@@ -343,7 +369,11 @@ const changeEventStatus = async (
       return;
     }
 
-    const booking = await updateEventStatus(bookingId, eventStatus);
+    const booking = await updateEventStatus(
+      bookingId,
+      eventStatus,
+      managerId
+    );
 
     if (!booking) {
       res.status(404).json({

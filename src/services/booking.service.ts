@@ -1,4 +1,3 @@
-
 import { getDB } from "../config/database";
 import { Booking } from "../types/booking";
 
@@ -15,6 +14,7 @@ type BookingQuery = {
   status?: string;
   fromDate?: string;
   toDate?: string;
+  managerId?: string;
   page: number;
   limit: number;
   sort: "newest" | "oldest";
@@ -25,6 +25,10 @@ const getAllBookings = async (query: BookingQuery) => {
   const collection = database.collection<Booking>("bookings");
 
   const filter: Record<string, unknown> = {};
+
+  if (query.managerId) {
+    filter.managerId = query.managerId;
+  }
 
   if (query.search) {
     const searchText = query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -59,6 +63,7 @@ const getAllBookings = async (query: BookingQuery) => {
       .skip(skip)
       .limit(query.limit)
       .toArray(),
+
     collection.countDocuments(filter),
   ]);
 
@@ -98,6 +103,10 @@ const createBooking = async (bookingData: CreateBookingData) => {
     customer: bookingData.customer,
     event: bookingData.event,
     package: bookingData.package,
+    managerId:
+      typeof packageData.managerId === "string"
+        ? packageData.managerId
+        : undefined,
     date: bookingData.date,
     guests: bookingData.guests,
     amount,
@@ -111,23 +120,39 @@ const createBooking = async (bookingData: CreateBookingData) => {
   return booking;
 };
 
-const getBookingById = async (id: string) => {
+const getBookingById = async (
+  id: string,
+  managerId?: string
+) => {
   const database = getDB();
+
+  const filter: Record<string, unknown> = { id };
+
+  if (managerId) {
+    filter.managerId = managerId;
+  }
 
   return await database
     .collection<Booking>("bookings")
-    .findOne({ id });
+    .findOne(filter);
 };
 
 const updateBookingStatus = async (
   id: string,
-  status: Booking["status"]
+  status: Booking["status"],
+  managerId?: string
 ) => {
   const database = getDB();
   const collection = database.collection<Booking>("bookings");
 
+  const filter: Record<string, unknown> = { id };
+
+  if (managerId) {
+    filter.managerId = managerId;
+  }
+
   const result = await collection.updateOne(
-    { id },
+    filter,
     { $set: { status } }
   );
 
@@ -135,18 +160,28 @@ const updateBookingStatus = async (
     return null;
   }
 
-  return await collection.findOne({ id });
+  return await collection.findOne(filter);
 };
 
 const updateEventStatus = async (
   id: string,
-  eventStatus: NonNullable<Booking["eventStatus"]>
+  eventStatus: NonNullable<Booking["eventStatus"]>,
+  managerId?: string
 ) => {
   const database = getDB();
   const collection = database.collection<Booking>("bookings");
 
+  const filter: Record<string, unknown> = {
+    id,
+    status: "Confirmed",
+  };
+
+  if (managerId) {
+    filter.managerId = managerId;
+  }
+
   const result = await collection.updateOne(
-    { id, status: "Confirmed" },
+    filter,
     { $set: { eventStatus } }
   );
 
@@ -154,7 +189,7 @@ const updateEventStatus = async (
     return null;
   }
 
-  return await collection.findOne({ id });
+  return await collection.findOne(filter);
 };
 
 export {

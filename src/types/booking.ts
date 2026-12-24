@@ -5,6 +5,7 @@ export interface Booking extends Document {
   customer: string;
   event: string;
   package: string;
+  managerId?: string;
   date: string;
   guests: number;
   amount: number;
