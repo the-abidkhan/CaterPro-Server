@@ -72,12 +72,15 @@ app.use("/api/packages", packageRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/customer/bookings", customerBookingRoutes);
+
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/users", adminUserRoutes);
 app.use("/api/admin/packages", adminPackageRoutes);
+app.use("/api/admin/categories", categoryRoutes);
 app.use("/api/admin/bookings", adminBookingRoutes);
 app.use("/api/admin/payments", adminPaymentRoutes);
 app.use("/api/admin/settings", adminSettingsRoutes);
+
 app.use("/api/payments", paymentRoutes);
 app.use("/api/payment", stripePaymentRoutes);
 app.use("/api/payment/webhook", stripeWebhookRoutes);
