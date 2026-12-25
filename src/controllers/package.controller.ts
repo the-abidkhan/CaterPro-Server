@@ -1,3 +1,4 @@
+
 import { Request, Response, NextFunction } from "express";
 import {
   getAllPackages,
@@ -8,7 +9,7 @@ import {
   updatePackageStatus,
   deletePackage,
 } from "../services/package.service";
-import { CateringPackage } from "../types/package";
+import { CateringPackage, MenuItem } from "../types/package";
 
 const getPackages = async (
   req: Request,
@@ -35,7 +36,6 @@ const getManagerPackageList = async (
 ) => {
   try {
     const user = res.locals.user;
-
     const packages = await getManagerPackages(user.id);
 
     res.status(200).json({
@@ -84,6 +84,62 @@ const getSinglePackage = async (
   }
 };
 
+const getOptionalText = (value: unknown): string | undefined => {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const trimmedValue = value.trim();
+  return trimmedValue || undefined;
+};
+
+const validateMenuItems = (
+  value: unknown
+): MenuItem[] | null => {
+  if (!Array.isArray(value)) {
+    return null;
+  }
+
+  const menuItems: MenuItem[] = [];
+
+  for (let index = 0; index < value.length; index++) {
+    const item = value[index];
+
+    if (
+      !item ||
+      typeof item.name !== "string" ||
+      !item.name.trim() ||
+      typeof item.description !== "string" ||
+      !item.description.trim() ||
+      typeof item.category !== "string" ||
+      !item.category.trim()
+    ) {
+      return null;
+    }
+
+    if (
+      item.name.trim().length > 100 ||
+      item.description.trim().length > 500 ||
+      item.category.trim().length > 50
+    ) {
+      return null;
+    }
+
+    menuItems.push({
+      id:
+        typeof item.id === "string" && item.id.trim()
+          ? item.id.trim()
+          : `${Date.now()}-${index}`,
+      name: item.name.trim(),
+      description: item.description.trim(),
+      category: item.category.trim(),
+      image: getOptionalText(item.image),
+    });
+  }
+
+  return menuItems;
+};
+
 const createNewPackage = async (
   req: Request,
   res: Response,
@@ -103,6 +159,10 @@ const createNewPackage = async (
     const price = body.price;
     const minGuests = body.minGuests;
 
+    const menuItems = validateMenuItems(body.menuItems);
+    const image = getOptionalText(body.image);
+    const additionalInfo = getOptionalText(body.additionalInfo);
+
     if (
       !id ||
       !name ||
@@ -111,11 +171,16 @@ const createNewPackage = async (
       !Number.isFinite(price) ||
       price <= 0 ||
       !Number.isInteger(minGuests) ||
-      minGuests <= 0
+      minGuests <= 0 ||
+      !menuItems ||
+      image === undefined && body.image !== undefined && body.image !== "" ||
+      additionalInfo === undefined &&
+        body.additionalInfo !== undefined &&
+        body.additionalInfo !== ""
     ) {
       res.status(400).json({
         success: false,
-        message: "Please provide valid package information",
+        message: "Please provide valid package information and menu items",
       });
       return;
     }
@@ -124,7 +189,9 @@ const createNewPackage = async (
       id.length > 50 ||
       name.length > 100 ||
       category.length > 50 ||
-      description.length > 1000
+      description.length > 1000 ||
+      (image && image.length > 500) ||
+      (additionalInfo && additionalInfo.length > 1000)
     ) {
       res.status(400).json({
         success: false,
@@ -140,6 +207,9 @@ const createNewPackage = async (
       price,
       minGuests,
       description,
+      image,
+      additionalInfo,
+      menuItems,
       managerId: user.role === "manager" ? user.id : undefined,
     });
 
@@ -208,12 +278,90 @@ const editPackage = async (
       return;
     }
 
+    const packageUpdate: {
+      name: string;
+      category: string;
+      description: string;
+      price: number;
+      minGuests: number;
+      image?: string;
+      additionalInfo?: string;
+      menuItems?: MenuItem[];
+    } = {
+      name,
+      category,
+      description,
+      price,
+      minGuests,
+    };
+
+    if (body.image !== undefined) {
+      const image = getOptionalText(body.image);
+
+      if (image === undefined && body.image !== "") {
+        res.status(400).json({
+          success: false,
+          message: "Invalid package image",
+        });
+        return;
+      }
+
+      if (image && image.length > 500) {
+        res.status(400).json({
+          success: false,
+          message: "Package image URL is too long",
+        });
+        return;
+      }
+
+      packageUpdate.image = image;
+    }
+
+    if (body.additionalInfo !== undefined) {
+      const additionalInfo = getOptionalText(body.additionalInfo);
+
+      if (
+        additionalInfo === undefined &&
+        body.additionalInfo !== ""
+      ) {
+        res.status(400).json({
+          success: false,
+          message: "Invalid additional information",
+        });
+        return;
+      }
+
+      if (additionalInfo && additionalInfo.length > 1000) {
+        res.status(400).json({
+          success: false,
+          message: "Additional information is too long",
+        });
+        return;
+      }
+
+      packageUpdate.additionalInfo = additionalInfo;
+    }
+
+    if (body.menuItems !== undefined) {
+      const menuItems = validateMenuItems(body.menuItems);
+
+      if (!menuItems) {
+        res.status(400).json({
+          success: false,
+          message: "Please provide valid menu items",
+        });
+        return;
+      }
+
+      packageUpdate.menuItems = menuItems;
+    }
+
     const managerId =
       user.role === "manager" ? user.id : undefined;
 
     const packageData = await updatePackage(
       id,
-      { name, category, description, price, minGuests },
+      packageUpdate,
       managerId
     );
 
