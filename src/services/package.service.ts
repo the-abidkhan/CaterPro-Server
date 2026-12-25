@@ -1,3 +1,4 @@
+
 import { getDB } from "../config/database";
 import { CateringPackage, MenuItem } from "../types/package";
 
@@ -26,9 +27,46 @@ const getAllPackages = async () => {
 const getPackageById = async (id: string) => {
   const database = getDB();
 
-  return await database
+  const packageData = await database
     .collection<CateringPackage>("packages")
     .findOne({ id, status: "Active" });
+
+  if (!packageData) {
+    return null;
+  }
+
+  let manager = null;
+
+  if (packageData.managerId) {
+    const managerData = await database.collection("user").findOne(
+      { id: packageData.managerId },
+      {
+        projection: {
+          _id: 0,
+          id: 1,
+          name: 1,
+          email: 1,
+          image: 1,
+          phone: 1,
+        },
+      }
+    );
+
+    if (managerData) {
+      manager = {
+        id: managerData.id,
+        name: managerData.name,
+        email: managerData.email,
+        image: managerData.image,
+        phone: managerData.phone,
+      };
+    }
+  }
+
+  return {
+    ...packageData,
+    manager,
+  };
 };
 
 const getManagerPackages = async (managerId: string) => {
@@ -134,7 +172,6 @@ const deletePackage = async (
     return false;
   }
 
-  // Keep packages that are already connected to booking history.
   const existingBooking = await database
     .collection("bookings")
     .findOne({ package: packageData.name });
