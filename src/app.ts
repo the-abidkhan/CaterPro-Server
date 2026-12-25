@@ -15,6 +15,7 @@ import adminSettingsRoutes from "./routes/adminSettings.routes";
 import paymentRoutes from "./routes/payment.routes";
 import stripePaymentRoutes from "./routes/stripePayment.routes";
 import stripeWebhookRoutes from "./routes/stripeWebhook.routes";
+import aiRoutes from "./routes/ai.routes";
 
 const app = express();
 
@@ -75,6 +76,7 @@ app.use("/api/packages", packageRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/customer/bookings", customerBookingRoutes);
+app.use("/api/ai", aiRoutes);
 
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin/users", adminUserRoutes);
