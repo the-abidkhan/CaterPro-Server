@@ -7,7 +7,9 @@ export interface Booking extends Document {
   package: string;
   managerId?: string;
   date: string;
+  location: string;
   guests: number;
+  specialRequirements?: string;
   amount: number;
 
   status: "Pending" | "Confirmed" | "Rejected" | "Cancelled";

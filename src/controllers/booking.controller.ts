@@ -114,10 +114,17 @@ const createNewBooking = async (
     const packageName =
       typeof body.package === "string" ? body.package.trim() : "";
     const date = typeof body.date === "string" ? body.date : "";
+    const location =
+      typeof body.location === "string" ? body.location.trim() : "";
     const guests = body.guests;
+    const specialRequirements =
+      typeof body.specialRequirements === "string"
+        ? body.specialRequirements.trim()
+        : "";
 
     const datePattern = /^\d{4}-\d{2}-\d{2}$/;
     const parsedDate = new Date(`${date}T00:00:00.000Z`);
+
     const validDate =
       datePattern.test(date) &&
       !Number.isNaN(parsedDate.getTime()) &&
@@ -127,6 +134,7 @@ const createNewBooking = async (
       !customer ||
       !event ||
       !packageName ||
+      !location ||
       !validDate ||
       !Number.isInteger(guests) ||
       guests <= 0
@@ -134,7 +142,7 @@ const createNewBooking = async (
       res.status(400).json({
         success: false,
         message:
-          "Please provide a valid customer, event, package, date and guest count.",
+          "Please provide a valid customer, event, package, date, location and guest count.",
       });
       return;
     }
@@ -142,11 +150,13 @@ const createNewBooking = async (
     if (
       customer.length > 100 ||
       event.length > 100 ||
-      packageName.length > 100
+      packageName.length > 100 ||
+      location.length > 300 ||
+      specialRequirements.length > 1000
     ) {
       res.status(400).json({
         success: false,
-        message: "Customer, event and package names must be under 100 characters.",
+        message: "Booking information exceeds the allowed length.",
       });
       return;
     }
@@ -156,12 +166,14 @@ const createNewBooking = async (
       event,
       package: packageName,
       date,
+      location,
       guests,
+      specialRequirements,
     });
 
     res.status(201).json({
       success: true,
-      message: "Booking created successfully",
+      message: "Booking request submitted successfully",
       data: booking,
     });
   } catch (error) {

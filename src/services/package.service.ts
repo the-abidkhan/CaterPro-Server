@@ -1,5 +1,5 @@
 import { getDB } from "../config/database";
-import { CateringPackage } from "../types/package";
+import { CateringPackage, MenuItem } from "../types/package";
 
 type PackageData = {
   id: string;
@@ -8,6 +8,9 @@ type PackageData = {
   price: number;
   minGuests: number;
   description: string;
+  image?: string;
+  additionalInfo?: string;
+  menuItems?: MenuItem[];
   managerId?: string;
 };
 
@@ -52,6 +55,7 @@ const createPackage = async (packageData: PackageData) => {
 
   const newPackage: CateringPackage = {
     ...packageData,
+    menuItems: packageData.menuItems || [],
     status: "Active",
   };
 
@@ -74,16 +78,15 @@ const updatePackage = async (
     filter.managerId = managerId;
   }
 
-  const result = await collection.updateOne(
-    filter,
-    { $set: packageData }
-  );
+  const result = await collection.updateOne(filter, {
+    $set: packageData,
+  });
 
   if (result.matchedCount === 0) {
     return null;
   }
 
-  return await collection.findOne({ id });
+  return await collection.findOne(filter);
 };
 
 const updatePackageStatus = async (
@@ -100,16 +103,15 @@ const updatePackageStatus = async (
     filter.managerId = managerId;
   }
 
-  const result = await collection.updateOne(
-    filter,
-    { $set: { status } }
-  );
+  const result = await collection.updateOne(filter, {
+    $set: { status },
+  });
 
   if (result.matchedCount === 0) {
     return null;
   }
 
-  return await collection.findOne({ id });
+  return await collection.findOne(filter);
 };
 
 const deletePackage = async (
@@ -117,15 +119,38 @@ const deletePackage = async (
   managerId?: string
 ) => {
   const database = getDB();
-  const collection = database.collection<CateringPackage>("packages");
 
-  const filter: Record<string, unknown> = { id };
+  const packageFilter: Record<string, unknown> = { id };
 
   if (managerId) {
-    filter.managerId = managerId;
+    packageFilter.managerId = managerId;
   }
 
-  const result = await collection.deleteOne(filter);
+  const packageData = await database
+    .collection<CateringPackage>("packages")
+    .findOne(packageFilter);
+
+  if (!packageData) {
+    return false;
+  }
+
+  // Keep packages that are already connected to booking history.
+  const existingBooking = await database
+    .collection("bookings")
+    .findOne({ package: packageData.name });
+
+  if (existingBooking) {
+    await database.collection<CateringPackage>("packages").updateOne(
+      packageFilter,
+      { $set: { status: "Inactive" } }
+    );
+
+    return true;
+  }
+
+  const result = await database
+    .collection<CateringPackage>("packages")
+    .deleteOne(packageFilter);
 
   return result.deletedCount > 0;
 };

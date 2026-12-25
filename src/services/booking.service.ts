@@ -6,7 +6,9 @@ type CreateBookingData = {
   event: string;
   package: string;
   date: string;
+  location: string;
   guests: number;
+  specialRequirements?: string;
 };
 
 type BookingQuery = {
@@ -37,6 +39,7 @@ const getAllBookings = async (query: BookingQuery) => {
       { customer: { $regex: searchText, $options: "i" } },
       { event: { $regex: searchText, $options: "i" } },
       { package: { $regex: searchText, $options: "i" } },
+      { location: { $regex: searchText, $options: "i" } },
     ];
   }
 
@@ -107,7 +110,9 @@ const createBooking = async (bookingData: CreateBookingData) => {
         ? packageData.managerId
         : undefined,
     date: bookingData.date,
+    location: bookingData.location,
     guests: bookingData.guests,
+    specialRequirements: bookingData.specialRequirements || "",
     amount,
     status: "Pending",
     paymentStatus: "Unpaid",
@@ -150,10 +155,9 @@ const updateBookingStatus = async (
     filter.managerId = managerId;
   }
 
-  const result = await collection.updateOne(
-    filter,
-    { $set: { status } }
-  );
+  const result = await collection.updateOne(filter, {
+    $set: { status },
+  });
 
   if (result.matchedCount === 0) {
     return null;
@@ -179,10 +183,9 @@ const updateEventStatus = async (
     filter.managerId = managerId;
   }
 
-  const result = await collection.updateOne(
-    filter,
-    { $set: { eventStatus } }
-  );
+  const result = await collection.updateOne(filter, {
+    $set: { eventStatus },
+  });
 
   if (result.matchedCount === 0) {
     return null;
