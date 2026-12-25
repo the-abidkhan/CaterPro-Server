@@ -14,10 +14,10 @@ type BookingQuery = {
   status?: string;
   fromDate?: string;
   toDate?: string;
-  managerId?: string;
   page: number;
   limit: number;
   sort: "newest" | "oldest";
+  managerId?: string;
 };
 
 const getAllBookings = async (query: BookingQuery) => {
@@ -63,7 +63,6 @@ const getAllBookings = async (query: BookingQuery) => {
       .skip(skip)
       .limit(query.limit)
       .toArray(),
-
     collection.countDocuments(filter),
   ]);
 
@@ -189,7 +188,7 @@ const updateEventStatus = async (
     return null;
   }
 
-  return await collection.findOne(filter);
+  return await collection.findOne({ id });
 };
 
 export {

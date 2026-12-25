@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import {
   getBookings,
@@ -15,8 +14,6 @@ import {
 
 const router = Router();
 
-// Customer, Manager and Admin can create bookings.
-// Customer name comes from the authenticated session.
 router.post(
   "/",
   requireAuth,
@@ -25,7 +22,6 @@ router.post(
   createNewBooking
 );
 
-// Manager and Admin can view all bookings.
 router.get(
   "/",
   requireAuth,
@@ -33,7 +29,6 @@ router.get(
   getBookings
 );
 
-// Manager and Admin can view individual booking details.
 router.get(
   "/:id",
   requireAuth,
@@ -41,7 +36,6 @@ router.get(
   getSingleBooking
 );
 
-// Manager and Admin can manage booking status.
 router.patch(
   "/:id/status",
   requireAuth,
@@ -49,7 +43,6 @@ router.patch(
   changeBookingStatus
 );
 
-// Manager and Admin can update event progress.
 router.patch(
   "/:id/event-status",
   requireAuth,

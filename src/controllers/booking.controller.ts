@@ -82,10 +82,10 @@ const getBookings = async (
       status,
       fromDate,
       toDate,
-      managerId: user.role === "manager" ? user.id : undefined,
       page,
       limit,
       sort: sortValue === "oldest" ? "oldest" : "newest",
+      managerId: user.role === "manager" ? user.id : undefined,
     });
 
     res.status(200).json({
@@ -118,7 +118,6 @@ const createNewBooking = async (
 
     const datePattern = /^\d{4}-\d{2}-\d{2}$/;
     const parsedDate = new Date(`${date}T00:00:00.000Z`);
-
     const validDate =
       datePattern.test(date) &&
       !Number.isNaN(parsedDate.getTime()) &&
@@ -147,8 +146,7 @@ const createNewBooking = async (
     ) {
       res.status(400).json({
         success: false,
-        message:
-          "Customer, event and package names must be under 100 characters.",
+        message: "Customer, event and package names must be under 100 characters.",
       });
       return;
     }
