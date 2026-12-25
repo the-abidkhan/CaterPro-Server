@@ -1,17 +1,23 @@
 import express, { RequestHandler } from "express";
 import cors from "cors";
+
 import packageRoutes from "./routes/package.routes";
 import bookingRoutes from "./routes/booking.routes";
 import categoryRoutes from "./routes/category.routes";
+import managerRoutes from "./routes/manager.routes";
+
 import { requireAuth } from "./middleware/auth";
 import { notFound, errorHandler } from "./middleware/errorHandler";
+
 import customerBookingRoutes from "./routes/customerBooking.routes";
+
 import adminRoutes from "./routes/admin.routes";
 import adminUserRoutes from "./routes/adminUser.routes";
 import adminPackageRoutes from "./routes/adminPackage.routes";
 import adminBookingRoutes from "./routes/adminBooking.routes";
 import adminPaymentRoutes from "./routes/adminPayment.routes";
 import adminSettingsRoutes from "./routes/adminSettings.routes";
+
 import paymentRoutes from "./routes/payment.routes";
 import stripePaymentRoutes from "./routes/stripePayment.routes";
 import stripeWebhookRoutes from "./routes/stripeWebhook.routes";
@@ -76,6 +82,8 @@ app.use("/api/packages", packageRoutes);
 app.use("/api/categories", categoryRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/customer/bookings", customerBookingRoutes);
+
+app.use("/api/manager", managerRoutes);
 app.use("/api/ai", aiRoutes);
 
 app.use("/api/admin", adminRoutes);

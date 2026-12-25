@@ -1,6 +1,3 @@
-
-import { GoogleGenAI } from "@google/genai";
-
 type ChatMessage = {
   role: "user" | "model";
   content: string;
@@ -15,6 +12,8 @@ const generateAIResponse = async (
   if (!apiKey) {
     throw new Error("Gemini API key is not configured");
   }
+
+  const { GoogleGenAI } = await import("@google/genai");
 
   const ai = new GoogleGenAI({ apiKey });
 
