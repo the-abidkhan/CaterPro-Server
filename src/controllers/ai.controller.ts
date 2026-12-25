@@ -1,12 +1,8 @@
 
-import { Request, Response, NextFunction } from "express";
+import { Request, Response } from "express";
 import { generateAIResponse } from "../services/ai.service";
 
-const chatWithAI = async (
-  req: Request,
-  res: Response,
-  next: NextFunction
-) => {
+const chatWithAI = async (req: Request, res: Response) => {
   try {
     const { message, history } = req.body || {};
 
@@ -50,7 +46,12 @@ const chatWithAI = async (
       },
     });
   } catch (error) {
-    next(error);
+    console.error("AI Chat Error:", error);
+
+    res.status(502).json({
+      success: false,
+      message: "AI assistant is temporarily unavailable. Please try again.",
+    });
   }
 };
 
