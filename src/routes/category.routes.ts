@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import {
   getCategories,
@@ -10,6 +9,12 @@ import {
 import { requireAuth } from "../middleware/auth";
 import { authorizeRoles } from "../middleware/role";
 
+// Public category route
+export const publicCategoryRoutes = Router();
+
+publicCategoryRoutes.get("/", getCategories);
+
+// Admin-only category routes
 const router = Router();
 
 router.use(requireAuth);

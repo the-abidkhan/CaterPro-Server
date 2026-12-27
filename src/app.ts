@@ -3,7 +3,9 @@ import cors from "cors";
 
 import packageRoutes from "./routes/package.routes";
 import bookingRoutes from "./routes/booking.routes";
-import categoryRoutes from "./routes/category.routes";
+import categoryRoutes, {
+  publicCategoryRoutes,
+} from "./routes/category.routes";
 import managerRoutes from "./routes/manager.routes";
 
 import { requireAuth } from "./middleware/auth";
@@ -79,7 +81,7 @@ app.get("/api/me", requireAuth, (req, res) => {
 });
 
 app.use("/api/packages", packageRoutes);
-app.use("/api/categories", categoryRoutes);
+app.use("/api/categories", publicCategoryRoutes);
 app.use("/api/bookings", bookingRoutes);
 app.use("/api/customer/bookings", customerBookingRoutes);
 
