@@ -15,75 +15,80 @@ type PackageData = {
   managerId?: string;
 };
 
-type PackageQuery = {
+type PackageSearchOptions = {
   search?: string;
   category?: string;
   minPrice?: number;
   maxPrice?: number;
   sort?: string;
-  page: number;
-  limit: number;
+  page?: number;
+  limit?: number;
 };
 
-const getAllPackages = async (query: PackageQuery) => {
+const getAllPackages = async (options: PackageSearchOptions = {}) => {
   const database = getDB();
   const collection = database.collection<CateringPackage>("packages");
+
+  const {
+    search = "",
+    category = "",
+    minPrice,
+    maxPrice,
+    sort = "newest",
+    page = 1,
+    limit = 9,
+  } = options;
 
   const filter: Record<string, unknown> = {
     status: "Active",
   };
 
-  if (query.search) {
-    const searchText = query.search.replace(
-      /[.*+?^${}()|[\]\\]/g,
-      "\\$&"
-    );
+  if (search) {
+    const safeSearch = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     filter.$or = [
-      { name: { $regex: searchText, $options: "i" } },
-      { category: { $regex: searchText, $options: "i" } },
-      { description: { $regex: searchText, $options: "i" } },
+      { name: { $regex: safeSearch, $options: "i" } },
+      { description: { $regex: safeSearch, $options: "i" } },
+      { category: { $regex: safeSearch, $options: "i" } },
     ];
   }
 
-  if (query.category) {
-    filter.category = query.category;
+  if (category) {
+    filter.category = category;
   }
 
-  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+  if (minPrice !== undefined || maxPrice !== undefined) {
     const priceFilter: Record<string, number> = {};
 
-    if (query.minPrice !== undefined) {
-      priceFilter.$gte = query.minPrice;
+    if (minPrice !== undefined) {
+      priceFilter.$gte = minPrice;
     }
 
-    if (query.maxPrice !== undefined) {
-      priceFilter.$lte = query.maxPrice;
+    if (maxPrice !== undefined) {
+      priceFilter.$lte = maxPrice;
     }
 
     filter.price = priceFilter;
   }
 
   const sortOptions: Record<string, Record<string, 1 | -1>> = {
-    newest: { createdAt: -1 },
-    oldest: { createdAt: 1 },
+    newest: { _id: -1 },
+    oldest: { _id: 1 },
     "price-low": { price: 1 },
     "price-high": { price: -1 },
     name: { name: 1 },
   };
 
-  const sortOption = sortOptions[query.sort || "newest"] || {
-    createdAt: -1,
-  };
+  const currentPage = Math.max(1, page);
+  const pageLimit = Math.min(50, Math.max(1, limit));
+  const skip = (currentPage - 1) * pageLimit;
 
-  const skip = (query.page - 1) * query.limit;
-
-  const [packages, totalPackages, categories] = await Promise.all([
+  const [packages, total, categories] = await Promise.all([
     collection
       .find(filter)
-      .sort(sortOption)
+      .sort(sortOptions[sort] || sortOptions.newest)
       .skip(skip)
-      .limit(query.limit)
+      .limit(pageLimit)
       .toArray(),
 
     collection.countDocuments(filter),
@@ -95,10 +100,10 @@ const getAllPackages = async (query: PackageQuery) => {
     packages,
     categories: categories.sort(),
     pagination: {
-      currentPage: query.page,
-      limit: query.limit,
-      totalPackages,
-      totalPages: Math.ceil(totalPackages / query.limit),
+      currentPage,
+      limit: pageLimit,
+      total,
+      totalPages: Math.ceil(total / pageLimit),
     },
   };
 };
@@ -174,7 +179,6 @@ const createPackage = async (packageData: PackageData) => {
     ...packageData,
     menuItems: packageData.menuItems || [],
     status: "Active",
-    createdAt: new Date(),
   };
 
   await collection.insertOne(newPackage);
@@ -232,10 +236,7 @@ const updatePackageStatus = async (
   return await collection.findOne(filter);
 };
 
-const deletePackage = async (
-  id: string,
-  managerId?: string
-) => {
+const deletePackage = async (id: string, managerId?: string) => {
   const database = getDB();
 
   const packageFilter: Record<string, unknown> = { id };
