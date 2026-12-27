@@ -17,12 +17,80 @@ const getPackages = async (
   next: NextFunction
 ) => {
   try {
-    const packages = await getAllPackages();
+    const search =
+      typeof req.query.search === "string"
+        ? req.query.search.trim()
+        : "";
+
+    const category =
+      typeof req.query.category === "string"
+        ? req.query.category.trim()
+        : "";
+
+    const minPrice =
+      req.query.minPrice !== undefined
+        ? Number(req.query.minPrice)
+        : undefined;
+
+    const maxPrice =
+      req.query.maxPrice !== undefined
+        ? Number(req.query.maxPrice)
+        : undefined;
+
+    const page = Number(req.query.page) || 1;
+    const limit = Number(req.query.limit) || 9;
+
+    const allowedSorts = [
+      "newest",
+      "oldest",
+      "price-low",
+      "price-high",
+      "name",
+    ];
+
+    const sort =
+      typeof req.query.sort === "string" &&
+      allowedSorts.includes(req.query.sort)
+        ? req.query.sort
+        : "newest";
+
+    if (
+      page < 1 ||
+      limit < 1 ||
+      limit > 50 ||
+      !Number.isInteger(page) ||
+      !Number.isInteger(limit) ||
+      (minPrice !== undefined &&
+        (!Number.isFinite(minPrice) || minPrice < 0)) ||
+      (maxPrice !== undefined &&
+        (!Number.isFinite(maxPrice) || maxPrice < 0)) ||
+      (minPrice !== undefined &&
+        maxPrice !== undefined &&
+        minPrice > maxPrice)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Invalid package search or pagination parameters",
+      });
+      return;
+    }
+
+    const result = await getAllPackages({
+      search,
+      category,
+      minPrice,
+      maxPrice,
+      sort,
+      page,
+      limit,
+    });
 
     res.status(200).json({
       success: true,
       message: "Packages retrieved successfully",
-      data: packages,
+      data: result.packages,
+      categories: result.categories,
+      pagination: result.pagination,
     });
   } catch (error) {
     next(error);
@@ -173,10 +241,10 @@ const createNewPackage = async (
       !Number.isInteger(minGuests) ||
       minGuests <= 0 ||
       !menuItems ||
-      image === undefined && body.image !== undefined && body.image !== "" ||
-      additionalInfo === undefined &&
+      (image === undefined && body.image !== undefined && body.image !== "") ||
+      (additionalInfo === undefined &&
         body.additionalInfo !== undefined &&
-        body.additionalInfo !== ""
+        body.additionalInfo !== "")
     ) {
       res.status(400).json({
         success: false,
@@ -320,10 +388,7 @@ const editPackage = async (
     if (body.additionalInfo !== undefined) {
       const additionalInfo = getOptionalText(body.additionalInfo);
 
-      if (
-        additionalInfo === undefined &&
-        body.additionalInfo !== ""
-      ) {
+      if (additionalInfo === undefined && body.additionalInfo !== "") {
         res.status(400).json({
           success: false,
           message: "Invalid additional information",

@@ -15,13 +15,92 @@ type PackageData = {
   managerId?: string;
 };
 
-const getAllPackages = async () => {
-  const database = getDB();
+type PackageQuery = {
+  search?: string;
+  category?: string;
+  minPrice?: number;
+  maxPrice?: number;
+  sort?: string;
+  page: number;
+  limit: number;
+};
 
-  return await database
-    .collection<CateringPackage>("packages")
-    .find({ status: "Active" })
-    .toArray();
+const getAllPackages = async (query: PackageQuery) => {
+  const database = getDB();
+  const collection = database.collection<CateringPackage>("packages");
+
+  const filter: Record<string, unknown> = {
+    status: "Active",
+  };
+
+  if (query.search) {
+    const searchText = query.search.replace(
+      /[.*+?^${}()|[\]\\]/g,
+      "\\$&"
+    );
+
+    filter.$or = [
+      { name: { $regex: searchText, $options: "i" } },
+      { category: { $regex: searchText, $options: "i" } },
+      { description: { $regex: searchText, $options: "i" } },
+    ];
+  }
+
+  if (query.category) {
+    filter.category = query.category;
+  }
+
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    const priceFilter: Record<string, number> = {};
+
+    if (query.minPrice !== undefined) {
+      priceFilter.$gte = query.minPrice;
+    }
+
+    if (query.maxPrice !== undefined) {
+      priceFilter.$lte = query.maxPrice;
+    }
+
+    filter.price = priceFilter;
+  }
+
+  const sortOptions: Record<string, Record<string, 1 | -1>> = {
+    newest: { createdAt: -1 },
+    oldest: { createdAt: 1 },
+    "price-low": { price: 1 },
+    "price-high": { price: -1 },
+    name: { name: 1 },
+  };
+
+  const sortOption = sortOptions[query.sort || "newest"] || {
+    createdAt: -1,
+  };
+
+  const skip = (query.page - 1) * query.limit;
+
+  const [packages, totalPackages, categories] = await Promise.all([
+    collection
+      .find(filter)
+      .sort(sortOption)
+      .skip(skip)
+      .limit(query.limit)
+      .toArray(),
+
+    collection.countDocuments(filter),
+
+    collection.distinct("category", { status: "Active" }),
+  ]);
+
+  return {
+    packages,
+    categories: categories.sort(),
+    pagination: {
+      currentPage: query.page,
+      limit: query.limit,
+      totalPackages,
+      totalPages: Math.ceil(totalPackages / query.limit),
+    },
+  };
 };
 
 const getPackageById = async (id: string) => {
@@ -95,6 +174,7 @@ const createPackage = async (packageData: PackageData) => {
     ...packageData,
     menuItems: packageData.menuItems || [],
     status: "Active",
+    createdAt: new Date(),
   };
 
   await collection.insertOne(newPackage);

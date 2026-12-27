@@ -9,6 +9,12 @@ const getAdminDashboardStats = async () => {
   const packages = database.collection("packages");
   const payments = database.collection("payments");
 
+  const monthStart = new Date(
+    new Date().getFullYear(),
+    new Date().getMonth(),
+    1
+  );
+
   const [
     totalUsers,
     totalCustomers,
@@ -18,11 +24,14 @@ const getAdminDashboardStats = async () => {
     pendingBookings,
     confirmedBookings,
     completedEvents,
+    completedAwaitingPayment,
     activePackages,
     inactivePackages,
     paidRevenue,
     pendingRevenue,
     monthlyRevenue,
+    bookingStatusDistribution,
+    popularPackages,
   ] = await Promise.all([
     users.countDocuments(),
     users.countDocuments({ role: "customer" }),
@@ -33,6 +42,12 @@ const getAdminDashboardStats = async () => {
     bookings.countDocuments({ status: "Pending" }),
     bookings.countDocuments({ status: "Confirmed" }),
     bookings.countDocuments({ eventStatus: "Completed" }),
+
+    bookings.countDocuments({
+      status: "Confirmed",
+      eventStatus: "Completed",
+      paymentStatus: { $ne: "Paid" },
+    }),
 
     packages.countDocuments({ status: "Active" }),
     packages.countDocuments({ status: "Inactive" }),
@@ -51,16 +66,46 @@ const getAdminDashboardStats = async () => {
       {
         $match: {
           status: "Paid",
-          createdAt: {
-            $gte: new Date(
-              new Date().getFullYear(),
-              new Date().getMonth(),
-              1
-            ),
-          },
+          createdAt: { $gte: monthStart },
         },
       },
       { $group: { _id: null, total: { $sum: "$amount" } } },
+    ]).toArray(),
+
+    bookings.aggregate([
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          status: "$_id",
+          count: 1,
+        },
+      },
+    ]).toArray(),
+
+    bookings.aggregate([
+      {
+        $group: {
+          _id: "$package",
+          totalBookings: { $sum: 1 },
+          totalBookingValue: { $sum: "$amount" },
+        },
+      },
+      { $sort: { totalBookings: -1 } },
+      { $limit: 5 },
+      {
+        $project: {
+          _id: 0,
+          package: "$_id",
+          totalBookings: 1,
+          totalBookingValue: 1,
+        },
+      },
     ]).toArray(),
   ]);
 
@@ -77,6 +122,8 @@ const getAdminDashboardStats = async () => {
       pending: pendingBookings,
       confirmed: confirmedBookings,
       completed: completedEvents,
+      completedAwaitingPayment,
+      statusDistribution: bookingStatusDistribution,
     },
 
     packages: {
@@ -90,6 +137,8 @@ const getAdminDashboardStats = async () => {
       totalPending: pendingRevenue[0]?.total || 0,
       currentMonth: monthlyRevenue[0]?.total || 0,
     },
+
+    popularPackages,
   };
 };
 
