@@ -1,6 +1,8 @@
 import express, { RequestHandler } from "express";
 import cors from "cors";
 
+import { connectDB } from "./config/database";
+
 import packageRoutes from "./routes/package.routes";
 import bookingRoutes from "./routes/booking.routes";
 import categoryRoutes, {
@@ -53,14 +55,7 @@ app.use(
   })
 );
 
-app.all("/api/auth/{*any}", handleBetterAuth);
-
-// Stripe webhook must receive the original raw request body.
-app.use("/api/payment/webhook", stripeWebhookRoutes);
-
-// Parse JSON for all remaining API routes.
-app.use(express.json());
-
+// Basic health routes do not require MongoDB.
 app.get("/", (req, res) => {
   res.send("CaterPro Server is Running!");
 });
@@ -71,6 +66,25 @@ app.get("/health", (req, res) => {
     message: "CaterPro API is healthy",
   });
 });
+
+// Connect to MongoDB before handling API requests.
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+// BetterAuth routes.
+app.all("/api/auth/{*any}", handleBetterAuth);
+
+// Stripe webhook must receive the original raw request body.
+app.use("/api/payment/webhook", stripeWebhookRoutes);
+
+// Parse JSON for all remaining API routes.
+app.use(express.json());
 
 app.get("/api/me", requireAuth, (req, res) => {
   res.status(200).json({

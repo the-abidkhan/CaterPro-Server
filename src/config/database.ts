@@ -1,33 +1,55 @@
-
 import { MongoClient, Db } from "mongodb";
 
-let client: MongoClient;
-let database: Db;
+let client: MongoClient | null = null;
+let database: Db | null = null;
+let connectionPromise: Promise<void> | null = null;
 
-const connectDB = async () => {
-  try {
+const connectDB = async (): Promise<void> => {
+  if (database) {
+    return;
+  }
+
+  if (connectionPromise) {
+    return connectionPromise;
+  }
+
+  connectionPromise = (async () => {
     const uri = process.env.MONGODB_URI;
 
     if (!uri) {
-      throw new Error("MONGODB_URI is missing in .env file");
+      throw new Error("MONGODB_URI is missing");
     }
 
-    client = new MongoClient(uri);
+    const newClient = new MongoClient(uri);
 
-    await client.connect();
+    try {
+      await newClient.connect();
 
-    database = client.db(process.env.DB_NAME || "caterpro");
+      const newDatabase = newClient.db(
+        process.env.DB_NAME || "caterpro"
+      );
 
-    await database.command({ ping: 1 });
+      await newDatabase.command({ ping: 1 });
 
-    console.log("MongoDB connected successfully!");
+      client = newClient;
+      database = newDatabase;
+
+      console.log("MongoDB connected successfully!");
+    } catch (error) {
+      await newClient.close().catch(() => {});
+      throw error;
+    }
+  })();
+
+  try {
+    await connectionPromise;
   } catch (error) {
-    console.error("MongoDB connection failed:", error);
+    connectionPromise = null;
     throw error;
   }
 };
 
-const getDB = () => {
+const getDB = (): Db => {
   if (!database) {
     throw new Error("Database is not connected");
   }
@@ -35,11 +57,16 @@ const getDB = () => {
   return database;
 };
 
-const closeDB = async () => {
+const closeDB = async (): Promise<void> => {
   if (client) {
     await client.close();
-    console.log("MongoDB connection closed.");
   }
+
+  client = null;
+  database = null;
+  connectionPromise = null;
+
+  console.log("MongoDB connection closed.");
 };
 
 export { connectDB, getDB, closeDB };
