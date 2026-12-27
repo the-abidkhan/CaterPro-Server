@@ -1,52 +1,68 @@
+
 import { betterAuth } from "better-auth";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
+
 const databaseModule = require("./database.js") as typeof import("./database.js");
 
-export const auth = betterAuth({
-  database: mongodbAdapter(databaseModule.getDB()),
-  baseURL: process.env.BETTER_AUTH_URL || "http://localhost:5000",
-  secret: process.env.BETTER_AUTH_SECRET,
-  trustedOrigins: [process.env.CLIENT_URL || "http://localhost:3000"],
+let authInstance: any = null;
 
-  plugins: [jwt()],
+export const getAuth = () => {
+  if (!authInstance) {
+    authInstance = betterAuth({
+      database: mongodbAdapter(databaseModule.getDB()),
 
-  emailAndPassword: {
-    enabled: true,
-  },
+      baseURL:
+        process.env.BETTER_AUTH_URL || "http://localhost:5000",
 
-  socialProviders: {
-    google: {
-      clientId: process.env.GOOGLE_CLIENT_ID || "",
-      clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
-    },
-  },
+      secret: process.env.BETTER_AUTH_SECRET,
 
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "customer",
-        input: false,
+      trustedOrigins: [
+        process.env.CLIENT_URL || "http://localhost:3000",
+      ],
+
+      plugins: [jwt()],
+
+      emailAndPassword: {
+        enabled: true,
       },
-      isActive: {
-        type: "boolean",
-        required: false,
-        defaultValue: true,
-        input: false,
+
+      socialProviders: {
+        google: {
+          clientId: process.env.GOOGLE_CLIENT_ID || "",
+          clientSecret: process.env.GOOGLE_CLIENT_SECRET || "",
+        },
       },
-      phone: {
-        type: "string",
-        required: false,
+
+      user: {
+        additionalFields: {
+          role: {
+            type: "string",
+            required: false,
+            defaultValue: "customer",
+            input: false,
+          },
+          isActive: {
+            type: "boolean",
+            required: false,
+            defaultValue: true,
+            input: false,
+          },
+          phone: {
+            type: "string",
+            required: false,
+          },
+          location: {
+            type: "string",
+            required: false,
+          },
+        },
       },
-      location: {
-        type: "string",
-        required: false,
-      },
-    },
-  },
-});
+    });
+  }
+
+  return authInstance;
+};

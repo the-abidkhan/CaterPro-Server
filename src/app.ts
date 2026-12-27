@@ -1,3 +1,4 @@
+
 import express, { RequestHandler } from "express";
 import cors from "cors";
 
@@ -34,12 +35,12 @@ let authHandler: RequestHandler | null = null;
 const handleBetterAuth: RequestHandler = async (req, res, next) => {
   try {
     if (!authHandler) {
-      const [{ toNodeHandler }, { auth }] = await Promise.all([
+      const [{ toNodeHandler }, { getAuth }] = await Promise.all([
         import("better-auth/node"),
         import("./config/auth.mjs"),
       ]);
 
-      authHandler = toNodeHandler(auth);
+      authHandler = toNodeHandler(getAuth());
     }
 
     return authHandler(req, res, next);

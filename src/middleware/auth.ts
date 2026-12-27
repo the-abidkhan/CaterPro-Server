@@ -26,7 +26,7 @@ const requireAuth = async (
   try {
     const authorization = req.headers.authorization;
 
-    let user;
+    let user: any;
 
     if (authorization?.startsWith("Bearer ")) {
       const token = authorization.slice(7);
@@ -61,12 +61,12 @@ const requireAuth = async (
         return;
       }
     } else {
-      const [{ auth }, { fromNodeHeaders }] = await Promise.all([
-        import("../config/auth.mjs"),
+      const [{ fromNodeHeaders }, { getAuth }] = await Promise.all([
         import("better-auth/node"),
+        import("../config/auth.mjs"),
       ]);
 
-      const session = await auth.api.getSession({
+      const session = await getAuth().api.getSession({
         headers: fromNodeHeaders(req.headers),
       });
 
@@ -92,7 +92,9 @@ const requireAuth = async (
 
     res.locals.user = user;
     next();
-  } catch {
+  } catch (error) {
+    console.error("Authentication error:", error);
+
     res.status(401).json({
       success: false,
       message: "Invalid or expired authentication token.",
