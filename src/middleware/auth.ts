@@ -1,5 +1,22 @@
 
 import { Request, Response, NextFunction } from "express";
+import { ObjectId } from "mongodb";
+import { getDB } from "../config/database";
+
+const authUrl =
+  process.env.BETTER_AUTH_URL || "http://localhost:5000";
+
+let jwksPromise: Promise<any> | null = null;
+
+const getJwks = async () => {
+  if (!jwksPromise) {
+    jwksPromise = import("jose").then(({ createRemoteJWKSet }) =>
+      createRemoteJWKSet(new URL("/api/auth/jwks", authUrl))
+    );
+  }
+
+  return jwksPromise;
+};
 
 const requireAuth = async (
   req: Request,
@@ -7,24 +24,65 @@ const requireAuth = async (
   next: NextFunction
 ) => {
   try {
-    const [{ auth }, { fromNodeHeaders }] = await Promise.all([
-      import("../config/auth.mjs"),
-      import("better-auth/node"),
-    ]);
+    const authorization = req.headers.authorization;
 
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-    });
+    let user;
 
-    if (!session) {
-      res.status(401).json({
-        success: false,
-        message: "Authentication required. Please login first.",
+    if (authorization?.startsWith("Bearer ")) {
+      const token = authorization.slice(7);
+
+      const [{ jwtVerify }, jwks] = await Promise.all([
+        import("jose"),
+        getJwks(),
+      ]);
+
+      const { payload } = await jwtVerify(token, jwks, {
+        issuer: authUrl,
+        audience: authUrl,
       });
-      return;
+
+      if (!payload.sub || !ObjectId.isValid(payload.sub)) {
+        res.status(401).json({
+          success: false,
+          message: "Invalid authentication token.",
+        });
+        return;
+      }
+
+      user = await getDB().collection("user").findOne({
+        _id: new ObjectId(payload.sub),
+      });
+
+      if (!user) {
+        res.status(401).json({
+          success: false,
+          message: "User not found.",
+        });
+        return;
+      }
+    } else {
+      const [{ auth }, { fromNodeHeaders }] = await Promise.all([
+        import("../config/auth.mjs"),
+        import("better-auth/node"),
+      ]);
+
+      const session = await auth.api.getSession({
+        headers: fromNodeHeaders(req.headers),
+      });
+
+      if (!session) {
+        res.status(401).json({
+          success: false,
+          message: "Authentication required. Please login first.",
+        });
+        return;
+      }
+
+      user = session.user;
+      res.locals.session = session.session;
     }
 
-    if (session.user.isActive === false) {
+    if (user.isActive === false) {
       res.status(403).json({
         success: false,
         message: "Your account has been deactivated.",
@@ -32,12 +90,13 @@ const requireAuth = async (
       return;
     }
 
-    res.locals.user = session.user;
-    res.locals.session = session.session;
-
+    res.locals.user = user;
     next();
-  } catch (error) {
-    next(error);
+  } catch {
+    res.status(401).json({
+      success: false,
+      message: "Invalid or expired authentication token.",
+    });
   }
 };
 
