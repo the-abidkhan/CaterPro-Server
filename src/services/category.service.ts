@@ -1,4 +1,3 @@
-
 import { getDB } from "../config/database";
 
 export interface CateringCategory {
@@ -7,6 +6,9 @@ export interface CateringCategory {
   status: "Active" | "Inactive";
   createdAt: Date;
 }
+
+const escapeRegex = (value: string) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 const getAllCategories = async () => {
   const database = getDB();
@@ -18,17 +20,27 @@ const getAllCategories = async () => {
     .toArray();
 };
 
+const getActiveCategories = async () => {
+  const database = getDB();
+
+  return database
+    .collection<CateringCategory>("categories")
+    .find({ status: "Active" })
+    .sort({ name: 1 })
+    .toArray();
+};
+
 const createCategory = async (name: string) => {
   const database = getDB();
   const collection =
     database.collection<CateringCategory>("categories");
 
   const existing = await collection.findOne({
-    name: { $regex: `^${name}$`, $options: "i" },
+    name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
   });
 
   if (existing) {
-    throw new Error("Category already exists");
+    return "DUPLICATE" as const;
   }
 
   const category: CateringCategory = {
@@ -48,12 +60,12 @@ const updateCategory = async (id: string, name: string) => {
     database.collection<CateringCategory>("categories");
 
   const existing = await collection.findOne({
-    name: { $regex: `^${name}$`, $options: "i" },
+    name: { $regex: `^${escapeRegex(name)}$`, $options: "i" },
     id: { $ne: id },
   });
 
   if (existing) {
-    throw new Error("Category name already exists");
+    return "DUPLICATE" as const;
   }
 
   const result = await collection.updateOne(
@@ -106,6 +118,7 @@ const deleteCategory = async (id: string) => {
 
 export {
   getAllCategories,
+  getActiveCategories,
   createCategory,
   updateCategory,
   updateCategoryStatus,

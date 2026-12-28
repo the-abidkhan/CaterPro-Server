@@ -1,4 +1,3 @@
-
 import { getDB } from "../config/database";
 
 const getAdminDashboardStats = async () => {
@@ -71,7 +70,7 @@ const getAdminDashboardStats = async () => {
         $group: {
           _id: "$package",
           totalBookings: { $sum: 1 },
-          totalRevenue: { $sum: "$amount" },
+          totalBookingValue: { $sum: "$amount" },
         },
       },
       { $sort: { totalBookings: -1 } },
@@ -81,7 +80,7 @@ const getAdminDashboardStats = async () => {
           _id: 0,
           package: "$_id",
           totalBookings: 1,
-          totalRevenue: 1,
+          totalBookingValue: 1,
         },
       },
     ]).toArray(),
@@ -99,8 +98,14 @@ const getAdminDashboardStats = async () => {
       },
     ]).toArray(),
 
-    payments.aggregate([
-      { $match: { status: "Pending" } },
+    bookings.aggregate([
+      {
+        $match: {
+          status: "Confirmed",
+          eventStatus: "Completed",
+          paymentStatus: { $ne: "Paid" },
+        },
+      },
       {
         $group: {
           _id: null,

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   getCategories,
+  getPublicCategories,
   addCategory,
   editCategory,
   changeCategoryStatus,
@@ -12,7 +13,7 @@ import { authorizeRoles } from "../middleware/role";
 // Public category route
 export const publicCategoryRoutes = Router();
 
-publicCategoryRoutes.get("/", getCategories);
+publicCategoryRoutes.get("/", getPublicCategories);
 
 // Admin-only category routes
 const router = Router();

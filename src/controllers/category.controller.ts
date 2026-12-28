@@ -1,7 +1,7 @@
-
 import { Request, Response, NextFunction } from "express";
 import {
   getAllCategories,
+  getActiveCategories,
   createCategory,
   updateCategory,
   updateCategoryStatus,
@@ -19,6 +19,24 @@ const getCategories = async (
     res.status(200).json({
       success: true,
       message: "Categories retrieved successfully",
+      data: categories,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const getPublicCategories = async (
+  req: Request,
+  res: Response,
+  next: NextFunction
+) => {
+  try {
+    const categories = await getActiveCategories();
+
+    res.status(200).json({
+      success: true,
+      message: "Active categories retrieved successfully",
       data: categories,
     });
   } catch (error) {
@@ -46,6 +64,14 @@ const addCategory = async (
     }
 
     const category = await createCategory(name);
+
+    if (category === "DUPLICATE") {
+      res.status(409).json({
+        success: false,
+        message: "Category already exists",
+      });
+      return;
+    }
 
     res.status(201).json({
       success: true,
@@ -78,6 +104,14 @@ const editCategory = async (
     }
 
     const category = await updateCategory(id, name);
+
+    if (category === "DUPLICATE") {
+      res.status(409).json({
+        success: false,
+        message: "Category name already exists",
+      });
+      return;
+    }
 
     if (!category) {
       res.status(404).json({
@@ -182,6 +216,7 @@ const removeCategory = async (
 
 export {
   getCategories,
+  getPublicCategories,
   addCategory,
   editCategory,
   changeCategoryStatus,
