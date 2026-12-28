@@ -1,7 +1,19 @@
-
+import { ObjectId } from "mongodb";
 import { getDB } from "../config/database";
 
 type UserRole = "customer" | "manager" | "admin";
+
+const getUserIdFilter = (userId: string) => {
+  const ids: (string | ObjectId)[] = [userId];
+
+  if (ObjectId.isValid(userId)) {
+    ids.push(new ObjectId(userId));
+  }
+
+  return {
+    _id: { $in: ids },
+  };
+};
 
 const getAllUsers = async () => {
   const database = getDB();
@@ -26,12 +38,15 @@ const getAllUsers = async () => {
   return users;
 };
 
-const updateUserRole = async (userId: string, role: UserRole) => {
-  const database = getDB();
-  const collection = database.collection("user");
+const updateUserRole = async (
+  userId: string,
+  role: UserRole
+) => {
+  const collection = getDB().collection("user");
+  const userFilter = getUserIdFilter(userId);
 
   const result = await collection.updateOne(
-    { _id: userId as never },
+    userFilter as never,
     { $set: { role } }
   );
 
@@ -40,7 +55,7 @@ const updateUserRole = async (userId: string, role: UserRole) => {
   }
 
   return await collection.findOne(
-    { _id: userId as never },
+    userFilter as never,
     {
       projection: {
         name: 1,
@@ -57,11 +72,11 @@ const updateUserStatus = async (
   userId: string,
   isActive: boolean
 ) => {
-  const database = getDB();
-  const collection = database.collection("user");
+  const collection = getDB().collection("user");
+  const userFilter = getUserIdFilter(userId);
 
   const result = await collection.updateOne(
-    { _id: userId as never },
+    userFilter as never,
     { $set: { isActive } }
   );
 
@@ -70,7 +85,7 @@ const updateUserStatus = async (
   }
 
   return await collection.findOne(
-    { _id: userId as never },
+    userFilter as never,
     {
       projection: {
         name: 1,

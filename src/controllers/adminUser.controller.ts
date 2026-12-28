@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from "express";
 import {
   getAllUsers,
@@ -43,7 +42,10 @@ const changeUserRole = async (
       return;
     }
 
-    if (!allowedRoles.includes(role)) {
+    if (
+      typeof role !== "string" ||
+      !allowedRoles.includes(role)
+    ) {
       res.status(400).json({
         success: false,
         message: "Role must be customer, manager or admin",
@@ -51,7 +53,12 @@ const changeUserRole = async (
       return;
     }
 
-    if (userId === res.locals.user.id) {
+    const currentUser = res.locals.user;
+    const currentUserId = String(
+      currentUser?.id ?? currentUser?._id ?? ""
+    );
+
+    if (userId === currentUserId) {
       res.status(400).json({
         success: false,
         message: "You cannot change your own role",
@@ -59,7 +66,11 @@ const changeUserRole = async (
       return;
     }
 
-    const user = await updateUserRole(userId, role);
+    const user = await updateUserRole(userId, role as
+      | "customer"
+      | "manager"
+      | "admin"
+    );
 
     if (!user) {
       res.status(404).json({
@@ -104,7 +115,12 @@ const changeUserStatus = async (
       return;
     }
 
-    if (userId === res.locals.user.id && !isActive) {
+    const currentUser = res.locals.user;
+    const currentUserId = String(
+      currentUser?.id ?? currentUser?._id ?? ""
+    );
+
+    if (userId === currentUserId && !isActive) {
       res.status(400).json({
         success: false,
         message: "You cannot deactivate your own account",
@@ -124,7 +140,9 @@ const changeUserStatus = async (
 
     res.status(200).json({
       success: true,
-      message: `User account ${isActive ? "activated" : "deactivated"} successfully`,
+      message: `User account ${
+        isActive ? "activated" : "deactivated"
+      } successfully`,
       data: user,
     });
   } catch (error) {
