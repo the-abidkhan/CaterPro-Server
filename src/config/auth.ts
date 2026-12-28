@@ -30,6 +30,13 @@ export const getAuth = async (): Promise<any> => {
           process.env.CLIENT_URL || "http://localhost:3000",
         ],
 
+        advanced: {
+          defaultCookieAttributes: {
+            sameSite: "none",
+            secure: true,
+          },
+        },
+
         plugins: [jwt()],
 
         emailAndPassword: {
