@@ -37,7 +37,7 @@ const updateSettings = async (
       if (
         typeof body.platformName !== "string" ||
         !body.platformName.trim() ||
-        body.platformName.length > 100
+        body.platformName.trim().length > 100
       ) {
         res.status(400).json({
           success: false,
@@ -50,9 +50,19 @@ const updateSettings = async (
     }
 
     if (body.contactEmail !== undefined) {
+      if (typeof body.contactEmail !== "string") {
+        res.status(400).json({
+          success: false,
+          message: "Invalid contact email",
+        });
+        return;
+      }
+
+      const contactEmail = body.contactEmail.trim();
+
       if (
-        typeof body.contactEmail !== "string" ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.contactEmail)
+        contactEmail &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)
       ) {
         res.status(400).json({
           success: false,
@@ -61,13 +71,13 @@ const updateSettings = async (
         return;
       }
 
-      settingsData.contactEmail = body.contactEmail.trim();
+      settingsData.contactEmail = contactEmail;
     }
 
     if (body.contactPhone !== undefined) {
       if (
         typeof body.contactPhone !== "string" ||
-        body.contactPhone.length > 30
+        body.contactPhone.trim().length > 30
       ) {
         res.status(400).json({
           success: false,

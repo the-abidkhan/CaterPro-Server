@@ -1,3 +1,4 @@
+
 import { ObjectId } from "mongodb";
 import { getDB } from "../config/database";
 
@@ -18,7 +19,7 @@ const getUserIdFilter = (userId: string) => {
 const getAllUsers = async () => {
   const database = getDB();
 
-  const users = await database
+  return await database
     .collection("user")
     .find(
       {},
@@ -34,8 +35,29 @@ const getAllUsers = async () => {
     )
     .sort({ createdAt: -1 })
     .toArray();
+};
 
-  return users;
+const isLastActiveAdmin = async (userId: string) => {
+  const collection = getDB().collection("user");
+  const user = await collection.findOne(getUserIdFilter(userId) as never);
+
+  if (!user || user.role !== "admin" || user.isActive === false) {
+    return false;
+  }
+
+  const otherAdminFilter = {
+    role: "admin",
+    isActive: { $ne: false },
+    _id: {
+      $nin: getUserIdFilter(userId)._id.$in,
+    },
+  };
+
+  const otherActiveAdmins = await collection.countDocuments(
+    otherAdminFilter as never
+  );
+
+  return otherActiveAdmins === 0;
 };
 
 const updateUserRole = async (
@@ -100,6 +122,7 @@ const updateUserStatus = async (
 
 export {
   getAllUsers,
+  isLastActiveAdmin,
   updateUserRole,
   updateUserStatus,
 };

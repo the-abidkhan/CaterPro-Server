@@ -1,6 +1,8 @@
+
 import { Request, Response, NextFunction } from "express";
 import {
   getAllUsers,
+  isLastActiveAdmin,
   updateUserRole,
   updateUserStatus,
 } from "../services/adminUser.service";
@@ -66,10 +68,20 @@ const changeUserRole = async (
       return;
     }
 
-    const user = await updateUserRole(userId, role as
-      | "customer"
-      | "manager"
-      | "admin"
+    if (
+      role !== "admin" &&
+      await isLastActiveAdmin(userId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "The last active admin cannot be demoted",
+      });
+      return;
+    }
+
+    const user = await updateUserRole(
+      userId,
+      role as "customer" | "manager" | "admin"
     );
 
     if (!user) {
@@ -124,6 +136,17 @@ const changeUserStatus = async (
       res.status(400).json({
         success: false,
         message: "You cannot deactivate your own account",
+      });
+      return;
+    }
+
+    if (
+      !isActive &&
+      await isLastActiveAdmin(userId)
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "The last active admin cannot be deactivated",
       });
       return;
     }
