@@ -1,3 +1,4 @@
+
 import { Request, Response, NextFunction } from "express";
 import {
   getAllBookings,
@@ -285,16 +286,30 @@ const changeBookingStatus = async (
       return;
     }
 
+    if (
+      status === "Cancelled" &&
+      (existingBooking.eventStatus === "Completed" ||
+        existingBooking.paymentStatus === "Paid")
+    ) {
+      res.status(400).json({
+        success: false,
+        message: "Completed or paid bookings cannot be cancelled.",
+      });
+      return;
+    }
+
     const booking = await updateBookingStatus(
       bookingId,
+      existingBooking.status,
       status,
       managerId
     );
 
     if (!booking) {
-      res.status(404).json({
+      res.status(409).json({
         success: false,
-        message: "Booking not found",
+        message:
+          "Booking status has changed. Refresh the booking and try again.",
       });
       return;
     }
@@ -381,14 +396,16 @@ const changeEventStatus = async (
 
     const booking = await updateEventStatus(
       bookingId,
+      existingBooking.eventStatus,
       eventStatus,
       managerId
     );
 
     if (!booking) {
-      res.status(404).json({
+      res.status(409).json({
         success: false,
-        message: "Confirmed booking not found",
+        message:
+          "Event status has changed. Refresh the booking and try again.",
       });
       return;
     }

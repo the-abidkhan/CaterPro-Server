@@ -1,3 +1,4 @@
+
 import { Document } from "mongodb";
 
 export interface Booking extends Document {
@@ -20,7 +21,11 @@ export interface Booking extends Document {
     | "In Progress"
     | "Completed";
 
-  paymentStatus?: "Unpaid" | "Paid";
+  paymentStatus?: "Unpaid" | "Processing" | "Paid";
+
+  checkoutRequestId?: string;
+  checkoutSessionId?: string;
+  paymentSessionId?: string;
 
   createdAt: Date;
 }

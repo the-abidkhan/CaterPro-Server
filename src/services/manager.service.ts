@@ -1,3 +1,4 @@
+
 import { getDB } from "../config/database";
 
 const getManagerDashboardStats = async (managerId: string) => {
@@ -84,7 +85,6 @@ const getManagerDashboardStats = async (managerId: string) => {
         $group: {
           _id: "$package",
           totalBookings: { $sum: 1 },
-          totalRevenue: { $sum: "$amount" },
         },
       },
       {
@@ -98,7 +98,6 @@ const getManagerDashboardStats = async (managerId: string) => {
           _id: 0,
           package: "$_id",
           totalBookings: 1,
-          totalRevenue: 1,
         },
       },
     ]).toArray(),

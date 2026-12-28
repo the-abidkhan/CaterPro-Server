@@ -1,3 +1,4 @@
+
 import { getDB } from "../config/database";
 import { Booking } from "../types/booking";
 
@@ -100,6 +101,10 @@ const createBooking = async (bookingData: CreateBookingData) => {
 
   const amount = Number(packageData.price) * bookingData.guests;
 
+  if (!Number.isFinite(amount) || amount <= 0) {
+    throw new Error("Invalid package price");
+  }
+
   const booking: Booking = {
     id: `CP-${Date.now()}`,
     customer: bookingData.customer,
@@ -136,23 +141,30 @@ const getBookingById = async (
     filter.managerId = managerId;
   }
 
-  return await database
-    .collection<Booking>("bookings")
-    .findOne(filter);
+  return database.collection<Booking>("bookings").findOne(filter);
 };
 
 const updateBookingStatus = async (
   id: string,
+  previousStatus: Booking["status"],
   status: Booking["status"],
   managerId?: string
 ) => {
   const database = getDB();
   const collection = database.collection<Booking>("bookings");
 
-  const filter: Record<string, unknown> = { id };
+  const filter: Record<string, unknown> = {
+    id,
+    status: previousStatus,
+  };
 
   if (managerId) {
     filter.managerId = managerId;
+  }
+
+  if (status === "Cancelled") {
+    filter.eventStatus = { $ne: "Completed" };
+    filter.paymentStatus = { $ne: "Paid" };
   }
 
   const result = await collection.updateOne(filter, {
@@ -163,11 +175,15 @@ const updateBookingStatus = async (
     return null;
   }
 
-  return await collection.findOne(filter);
+  return collection.findOne({
+    id,
+    ...(managerId ? { managerId } : {}),
+  });
 };
 
 const updateEventStatus = async (
   id: string,
+  previousEventStatus: Booking["eventStatus"],
   eventStatus: NonNullable<Booking["eventStatus"]>,
   managerId?: string
 ) => {
@@ -183,6 +199,15 @@ const updateEventStatus = async (
     filter.managerId = managerId;
   }
 
+  if (previousEventStatus) {
+    filter.eventStatus = previousEventStatus;
+  } else {
+    filter.$or = [
+      { eventStatus: { $exists: false } },
+      { eventStatus: null },
+    ];
+  }
+
   const result = await collection.updateOne(filter, {
     $set: { eventStatus },
   });
@@ -191,7 +216,10 @@ const updateEventStatus = async (
     return null;
   }
 
-  return await collection.findOne({ id });
+  return collection.findOne({
+    id,
+    ...(managerId ? { managerId } : {}),
+  });
 };
 
 export {
