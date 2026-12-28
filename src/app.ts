@@ -37,14 +37,16 @@ const handleBetterAuth: RequestHandler = async (req, res, next) => {
     if (!authHandler) {
       const [{ toNodeHandler }, { getAuth }] = await Promise.all([
         import("better-auth/node"),
-        import("./config/auth.mjs"),
+        import("./config/auth.js"),
       ]);
 
-      authHandler = toNodeHandler(getAuth());
+      const auth = await getAuth();
+      authHandler = toNodeHandler(auth);
     }
 
     return authHandler(req, res, next);
   } catch (error) {
+    console.error("BetterAuth handler error:", error);
     next(error);
   }
 };
@@ -56,7 +58,6 @@ app.use(
   })
 );
 
-// Basic health routes do not require MongoDB.
 app.get("/", (req, res) => {
   res.send("CaterPro Server is Running!");
 });
@@ -68,7 +69,6 @@ app.get("/health", (req, res) => {
   });
 });
 
-// Connect to MongoDB before handling API requests.
 app.use(async (req, res, next) => {
   try {
     await connectDB();
@@ -78,13 +78,10 @@ app.use(async (req, res, next) => {
   }
 });
 
-// BetterAuth routes.
 app.all("/api/auth/{*any}", handleBetterAuth);
 
-// Stripe webhook must receive the original raw request body.
 app.use("/api/payment/webhook", stripeWebhookRoutes);
 
-// Parse JSON for all remaining API routes.
 app.use(express.json());
 
 app.get("/api/me", requireAuth, (req, res) => {

@@ -63,10 +63,12 @@ const requireAuth = async (
     } else {
       const [{ fromNodeHeaders }, { getAuth }] = await Promise.all([
         import("better-auth/node"),
-        import("../config/auth.mjs"),
+        import("../config/auth.js"),
       ]);
 
-      const session = await getAuth().api.getSession({
+      const auth = await getAuth();
+
+      const session = await auth.api.getSession({
         headers: fromNodeHeaders(req.headers),
       });
 
