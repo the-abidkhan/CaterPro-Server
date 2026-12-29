@@ -1,4 +1,3 @@
-
 import { getDB } from "../config/database";
 import type { Payment } from "../types/payment";
 import type Stripe from "stripe";
@@ -8,6 +7,10 @@ const saveSuccessfulPayment = async (
 ) => {
   if (session.payment_status !== "paid") {
     return;
+  }
+
+  if (session.mode !== "payment" || session.status !== "complete") {
+    throw new Error("Invalid or incomplete Stripe Checkout Session");
   }
 
   const bookingId = session.metadata?.bookingId;
@@ -21,6 +24,7 @@ const saveSuccessfulPayment = async (
   if (
     session.currency !== "bdt" ||
     typeof session.amount_total !== "number" ||
+    !Number.isSafeInteger(session.amount_total) ||
     session.amount_total <= 0
   ) {
     throw new Error("Invalid payment currency or amount");
@@ -30,7 +34,7 @@ const saveSuccessfulPayment = async (
   const bookings = database.collection("bookings");
   const payments = database.collection<Payment>("payments");
 
-  const booking = await bookings.findOne({
+  let booking = await bookings.findOne({
     id: bookingId,
     customer: customerEmail,
     status: "Confirmed",
@@ -40,30 +44,36 @@ const saveSuccessfulPayment = async (
   });
 
   if (!booking) {
-    // Allow retries of a webhook that has already marked this
-    // exact session as paid.
-    const alreadyPaidBooking = await bookings.findOne({
+    // A previous webhook attempt may already have marked
+    // this exact session as paid.
+    // Fetch the booking again so the payment record keeps
+    // the original event and date information.
+    booking = await bookings.findOne({
       id: bookingId,
       customer: customerEmail,
       paymentStatus: "Paid",
       paymentSessionId: session.id,
+      checkoutRequestId,
     });
 
-    if (!alreadyPaidBooking) {
+    if (!booking) {
       throw new Error("Valid payment booking or session not found");
     }
-  } else {
-    const expectedAmount = Math.round(Number(booking.amount) * 100);
+  }
 
-    if (
-      !Number.isFinite(expectedAmount) ||
-      expectedAmount <= 0 ||
-      session.amount_total !== expectedAmount
-    ) {
-      throw new Error("Payment amount does not match booking amount");
-    }
+  const expectedAmount = Math.round(Number(booking.amount) * 100);
 
-    // Atomic booking-level protection against another paid session.
+  if (
+    !Number.isSafeInteger(expectedAmount) ||
+    expectedAmount <= 0 ||
+    session.amount_total !== expectedAmount
+  ) {
+    throw new Error("Payment amount does not match booking amount");
+  }
+
+  if (booking.paymentStatus !== "Paid") {
+    // Atomic protection against another Checkout Session
+    // paying the same booking.
     const updateResult = await bookings.updateOne(
       {
         id: bookingId,
@@ -84,11 +94,13 @@ const saveSuccessfulPayment = async (
     );
 
     if (updateResult.matchedCount === 0) {
+      // Handle a repeated webhook delivery safely.
       const retryBooking = await bookings.findOne({
         id: bookingId,
         customer: customerEmail,
         paymentStatus: "Paid",
         paymentSessionId: session.id,
+        checkoutRequestId,
       });
 
       if (!retryBooking) {
@@ -96,6 +108,8 @@ const saveSuccessfulPayment = async (
           "This booking has already been paid or its payment session is invalid"
         );
       }
+
+      booking = retryBooking;
     }
   }
 
@@ -103,20 +117,23 @@ const saveSuccessfulPayment = async (
     id: session.id,
     bookingId,
     customer: customerEmail,
-    event: String(booking?.event || "Catering Event"),
-    date: String(booking?.date || ""),
+    event: String(booking.event || "Catering Event"),
+    date: String(booking.date || ""),
     amount: session.amount_total / 100,
     method: "Stripe",
     status: "Paid",
     createdAt: new Date(),
   };
 
-  // Repeated delivery of the same webhook cannot create another
-  // record with the same Stripe session ID.
+  // A repeated webhook cannot create a duplicate payment record.
   await payments.updateOne(
     { id: session.id },
-    { $setOnInsert: payment },
-    { upsert: true }
+    {
+      $setOnInsert: payment,
+    },
+    {
+      upsert: true,
+    }
   );
 };
 
