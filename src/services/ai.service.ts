@@ -16,12 +16,10 @@ const generateAIResponse = async (
     throw new Error("Gemini API key is not configured");
   }
 
-  // Dynamically import the ES module inside the CommonJS project.
   const { GoogleGenAI } = await import("@google/genai");
 
   const database = getDB();
 
-  // Get real active packages from MongoDB.
   const packages = await database
     .collection("packages")
     .find(
@@ -114,16 +112,48 @@ If no packages are listed, explain that current package information is unavailab
     parts: [{ text: message }],
   });
 
-  const response = await ai.models.generateContent({
-    model: "gemini-3.8-flash",
-    contents: conversation,
-    config: {
-      systemInstruction,
-      maxOutputTokens: 600,
-    },
-  });
+  let response:
+    | Awaited<ReturnType<typeof ai.models.generateContent>>
+    | undefined;
 
-  const answer = response.text;
+  // Retry temporary Gemini 503 errors up to two times.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      response = await ai.models.generateContent({
+        model: "gemini-3.8-flash",
+        contents: conversation,
+        config: {
+          systemInstruction,
+          maxOutputTokens: 600,
+        },
+      });
+
+      break;
+    } catch (error) {
+      const status =
+        typeof error === "object" &&
+        error !== null &&
+        "status" in error
+          ? Number(error.status)
+          : undefined;
+
+      if (status !== 503 || attempt === 2) {
+        throw error;
+      }
+
+      const delay = 1000 * (attempt + 1);
+
+      console.warn(
+        `Gemini returned 503. Retrying in ${delay}ms. Attempt ${attempt + 1}/2`
+      );
+
+      await new Promise((resolve) =>
+        setTimeout(resolve, delay)
+      );
+    }
+  }
+
+  const answer = response?.text;
 
   if (!answer || !answer.trim()) {
     throw new Error("AI could not generate a response");
