@@ -1,4 +1,3 @@
-
 import { Request, Response, NextFunction } from "express";
 import {
   getAllBookings,
@@ -112,8 +111,8 @@ const createNewBooking = async (
       typeof body.customer === "string" ? body.customer.trim() : "";
     const event =
       typeof body.event === "string" ? body.event.trim() : "";
-    const packageName =
-      typeof body.package === "string" ? body.package.trim() : "";
+    const packageId =
+      typeof body.packageId === "string" ? body.packageId.trim() : "";
     const date = typeof body.date === "string" ? body.date : "";
     const location =
       typeof body.location === "string" ? body.location.trim() : "";
@@ -134,7 +133,7 @@ const createNewBooking = async (
     if (
       !customer ||
       !event ||
-      !packageName ||
+      !packageId ||
       !location ||
       !validDate ||
       !Number.isInteger(guests) ||
@@ -151,7 +150,7 @@ const createNewBooking = async (
     if (
       customer.length > 100 ||
       event.length > 100 ||
-      packageName.length > 100 ||
+      packageId.length > 100 ||
       location.length > 300 ||
       specialRequirements.length > 1000
     ) {
@@ -165,7 +164,7 @@ const createNewBooking = async (
     const booking = await createBooking({
       customer,
       event,
-      package: packageName,
+      packageId,
       date,
       location,
       guests,

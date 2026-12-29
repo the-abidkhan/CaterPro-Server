@@ -1,11 +1,11 @@
-
 import { getDB } from "../config/database";
 import { Booking } from "../types/booking";
+import { CateringPackage } from "../types/package";
 
 type CreateBookingData = {
   customer: string;
   event: string;
-  package: string;
+  packageId: string;
   date: string;
   location: string;
   guests: number;
@@ -23,9 +23,80 @@ type BookingQuery = {
   managerId?: string;
 };
 
+/**
+ * Older bookings may not have managerId.
+ * Backfill only when every matching package name belongs to one manager.
+ * If multiple managers use the same package name, leave those bookings unchanged.
+ */
+const backfillLegacyBookings = async (managerId: string) => {
+  const database = getDB();
+
+  const packageCollection =
+    database.collection<CateringPackage>("packages");
+
+  const bookingCollection =
+    database.collection<Booking>("bookings");
+
+  const managerPackages = await packageCollection
+    .find({ managerId })
+    .project({ name: 1 })
+    .toArray();
+
+  const packageNames = [
+    ...new Set(
+      managerPackages
+        .map((item) => item.name)
+        .filter((name): name is string => typeof name === "string" && name.length > 0)
+    ),
+  ];
+
+  for (const packageName of packageNames) {
+    const matchingPackages = await packageCollection
+      .find({
+        name: packageName,
+        managerId: { $type: "string" },
+      })
+      .project({ managerId: 1 })
+      .toArray();
+
+    const managerIds = [
+      ...new Set(
+        matchingPackages
+          .map((item) => item.managerId)
+          .filter(
+            (id): id is string =>
+              typeof id === "string" && id.length > 0
+          )
+      ),
+    ];
+
+    if (managerIds.length !== 1 || managerIds[0] !== managerId) {
+      continue;
+    }
+
+    await bookingCollection.updateMany(
+      {
+        package: packageName,
+        $or: [
+          { managerId: { $exists: false } },
+          { managerId: { $type: 10 } },
+          { managerId: "" },
+        ],
+      },
+      {
+        $set: { managerId },
+      }
+    );
+  }
+};
+
 const getAllBookings = async (query: BookingQuery) => {
   const database = getDB();
   const collection = database.collection<Booking>("bookings");
+
+  if (query.managerId) {
+    await backfillLegacyBookings(query.managerId);
+  }
 
   const filter: Record<string, unknown> = {};
 
@@ -84,13 +155,15 @@ const getAllBookings = async (query: BookingQuery) => {
 const createBooking = async (bookingData: CreateBookingData) => {
   const database = getDB();
 
-  const packageData = await database.collection("packages").findOne({
-    name: bookingData.package,
-    status: "Active",
-  });
+  const packageData = await database
+    .collection<CateringPackage>("packages")
+    .findOne({
+      id: bookingData.packageId,
+      status: "Active",
+    });
 
   if (!packageData) {
-    throw new Error("Selected catering package not found");
+    throw new Error("Selected catering package not found or inactive");
   }
 
   if (bookingData.guests < Number(packageData.minGuests)) {
@@ -109,7 +182,7 @@ const createBooking = async (bookingData: CreateBookingData) => {
     id: `CP-${Date.now()}`,
     customer: bookingData.customer,
     event: bookingData.event,
-    package: bookingData.package,
+    package: packageData.name,
     managerId:
       typeof packageData.managerId === "string"
         ? packageData.managerId
