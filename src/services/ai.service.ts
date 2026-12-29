@@ -112,15 +112,18 @@ If no packages are listed, explain that current package information is unavailab
     parts: [{ text: message }],
   });
 
-  let response:
-    | Awaited<ReturnType<typeof ai.models.generateContent>>
-    | undefined;
+  // Try a lighter model first, then use the alternative model.
+  const models = [
+    "gemini-3.5-flash-lite",
+    "gemini-3.8-flash",
+  ];
 
-  // Retry temporary Gemini 503 errors up to two times.
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (const model of models) {
     try {
-      response = await ai.models.generateContent({
-        model: "gemini-3.8-flash",
+      console.log(`Trying CaterPro AI model: ${model}`);
+
+      const response = await ai.models.generateContent({
+        model,
         contents: conversation,
         config: {
           systemInstruction,
@@ -128,7 +131,15 @@ If no packages are listed, explain that current package information is unavailab
         },
       });
 
-      break;
+      const answer = response.text;
+
+      if (!answer || !answer.trim()) {
+        throw new Error("AI returned an empty response");
+      }
+
+      console.log(`CaterPro AI response generated using ${model}`);
+
+      return answer.trim();
     } catch (error) {
       const status =
         typeof error === "object" &&
@@ -137,29 +148,17 @@ If no packages are listed, explain that current package information is unavailab
           ? Number(error.status)
           : undefined;
 
-      if (status !== 503 || attempt === 2) {
+      if (status !== 503 || model === models[models.length - 1]) {
         throw error;
       }
 
-      const delay = 1000 * (attempt + 1);
-
       console.warn(
-        `Gemini returned 503. Retrying in ${delay}ms. Attempt ${attempt + 1}/2`
-      );
-
-      await new Promise((resolve) =>
-        setTimeout(resolve, delay)
+        `${model} is temporarily unavailable. Trying the fallback model.`
       );
     }
   }
 
-  const answer = response?.text;
-
-  if (!answer || !answer.trim()) {
-    throw new Error("AI could not generate a response");
-  }
-
-  return answer.trim();
+  throw new Error("All CaterPro AI models are temporarily unavailable");
 };
 
 export { generateAIResponse };
