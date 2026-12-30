@@ -1,12 +1,15 @@
 
 import { getDB } from "../config/database";
+import { Booking } from "../types/booking";
+import { CateringPackage } from "../types/package";
+import { Payment } from "../types/payment";
 
 const getManagerDashboardStats = async (managerId: string) => {
   const database = getDB();
 
-  const bookings = database.collection("bookings");
-  const packages = database.collection("packages");
-  const payments = database.collection("payments");
+  const bookings = database.collection<Booking>("bookings");
+  const packages = database.collection<CateringPackage>("packages");
+  const payments = database.collection<Payment>("payments");
 
   const monthStart = new Date(
     new Date().getFullYear(),
@@ -14,6 +17,66 @@ const getManagerDashboardStats = async (managerId: string) => {
     1
   );
 
+  // Get all package names owned by this manager.
+  const managerPackages = await packages
+    .find({ managerId })
+    .project<{ name: string }>({
+      name: 1,
+      _id: 0,
+    })
+    .toArray();
+
+  const managerPackageNames = [
+    ...new Set(managerPackages.map((item) => item.name)),
+  ];
+
+  // Check whether another manager owns a package with the same name.
+  const packagesWithSameNames =
+    managerPackageNames.length > 0
+      ? await packages
+          .find({
+            name: { $in: managerPackageNames },
+          })
+          .project<{ name: string; managerId?: string }>({
+            name: 1,
+            managerId: 1,
+            _id: 0,
+          })
+          .toArray()
+      : [];
+
+  const packageOwners = new Map<string, Set<string | null>>();
+
+  packagesWithSameNames.forEach((packageData) => {
+    if (!packageOwners.has(packageData.name)) {
+      packageOwners.set(packageData.name, new Set());
+    }
+
+    packageOwners
+      .get(packageData.name)!
+      .add(packageData.managerId || null);
+  });
+
+  // Only use legacy package names that belong exclusively to this manager.
+  const legacyPackageNames = managerPackageNames.filter((name) => {
+    const owners = packageOwners.get(name);
+
+    return (
+      owners?.size === 1 &&
+      owners.has(managerId)
+    );
+  });
+
+  // Include new bookings and safely identifiable old bookings.
+  const managerBookingFilter = {
+  $or: [
+    { managerId },
+    {
+      managerId: { $exists: false },
+      package: { $in: legacyPackageNames },
+    },
+  ],
+};
   const [
     totalPackages,
     activePackages,
@@ -33,26 +96,26 @@ const getManagerDashboardStats = async (managerId: string) => {
       status: "Active",
     }),
 
-    bookings.countDocuments({ managerId }),
+    bookings.countDocuments(managerBookingFilter),
 
     bookings.countDocuments({
-      managerId,
+      ...managerBookingFilter,
       status: "Pending",
     }),
 
     bookings.countDocuments({
-      managerId,
+      ...managerBookingFilter,
       status: "Confirmed",
     }),
 
     bookings.countDocuments({
-      managerId,
+      ...managerBookingFilter,
       status: "Confirmed",
       eventStatus: "Completed",
     }),
 
     bookings.countDocuments({
-      managerId,
+      ...managerBookingFilter,
       status: "Confirmed",
       eventStatus: "Completed",
       paymentStatus: { $ne: "Paid" },
@@ -60,7 +123,7 @@ const getManagerDashboardStats = async (managerId: string) => {
 
     bookings.aggregate([
       {
-        $match: { managerId },
+        $match: managerBookingFilter,
       },
       {
         $group: {
@@ -79,7 +142,7 @@ const getManagerDashboardStats = async (managerId: string) => {
 
     bookings.aggregate([
       {
-        $match: { managerId },
+        $match: managerBookingFilter,
       },
       {
         $group: {
@@ -121,7 +184,19 @@ const getManagerDashboardStats = async (managerId: string) => {
       },
       {
         $match: {
-          "booking.managerId": managerId,
+          $or: [
+            {
+              "booking.managerId": managerId,
+            },
+            {
+              "booking.managerId": { $exists: false },
+              "booking.package": { $in: legacyPackageNames },
+            },
+            {
+              "booking.managerId": null,
+              "booking.package": { $in: legacyPackageNames },
+            },
+          ],
         },
       },
       {

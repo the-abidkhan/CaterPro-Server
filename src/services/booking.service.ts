@@ -63,6 +63,7 @@ const getAllBookings = async (query: BookingQuery) => {
       .skip(skip)
       .limit(query.limit)
       .toArray(),
+
     collection.countDocuments(filter),
   ]);
 
@@ -108,6 +109,11 @@ const createBooking = async (bookingData: CreateBookingData) => {
     customer: bookingData.customer,
     event: bookingData.event,
     package: packageData.name,
+
+    ...(packageData.managerId
+      ? { managerId: packageData.managerId }
+      : {}),
+
     date: bookingData.date,
     location: bookingData.location,
     guests: bookingData.guests,
