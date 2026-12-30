@@ -359,8 +359,8 @@ const changeEventStatus = async (
     ];
 
     const currentIndex = existingBooking.eventStatus
-      ? eventStatusOrder.indexOf(existingBooking.eventStatus)
-      : -1;
+  ? eventStatusOrder.indexOf(existingBooking.eventStatus)
+  : 0;
 
     const nextIndex = eventStatusOrder.indexOf(eventStatus);
 
