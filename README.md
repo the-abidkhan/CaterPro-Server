@@ -1,50 +1,117 @@
-﻿# CaterPro Server
+﻿
+# CaterPro Server
 
-CaterPro is the backend API for a catering service management platform. It provides authentication, package management, booking management, payments, analytics, and AI-powered catering assistance.
+CaterPro Server is the backend API for the CaterPro catering service management platform.
 
-## Technologies
+It handles authentication, user roles, catering packages, bookings, payments, manager operations, administrator operations, and AI assistant requests.
+
+## Live API
+
+https://cater-pro-server-eight.vercel.app
+
+## Repository
+
+https://github.com/the-abidkhan/CaterPro-Server
+
+## Technologies Used
 
 - Node.js
-- Express.js 5
+- Express 5
 - TypeScript
 - MongoDB
 - Better Auth
-- JWT (JWKS)
 - Stripe
-- Google Gemini API
+- Google Gemini AI
+- JOSE
+- CORS
+- dotenv
 
 ## Main Features
 
-- User authentication with email/password and Google OAuth.
-- Role-based access control for Admin, Manager, and Customer.
-- JWT token verification using JWKS.
-- Catering package management.
-- Booking creation and management.
-- Manager event status management.
-- Stripe payment processing and webhook verification.
-- Admin dashboard and analytics using MongoDB aggregation.
-- AI Catering Assistant powered by Gemini.
-- Package search, filtering, sorting, and pagination.
+### Authentication
+- Better Auth integration.
+- Email and password authentication.
+- Google OAuth authentication.
+- Session-based authentication.
+- MongoDB authentication storage.
+
+### Role-Based Access Control
+- Customer role.
+- Manager role.
+- Admin role.
+- Protected routes based on user roles.
+
+### Package Management
+- Create catering packages.
+- Update package information.
+- Delete packages.
+- Manage package categories.
+- Add menu items to packages.
+- Associate packages with managers.
+
+### Booking Management
+- Create customer bookings.
+- Retrieve booking information.
+- Manager booking requests.
+- Accept or reject booking requests.
+- Update booking and event statuses.
+- Customer booking management.
+
+### Payment Management
+- Stripe payment integration.
+- Payment session handling.
+- Payment verification.
+- Transaction management.
+- Backend-controlled payment calculations.
+
+### AI Assistant
+- Google Gemini integration.
+- CaterPro-related assistant functionality.
+- Catering package information support.
+
+### Admin Operations
+- User management.
+- Package management.
+- Booking management.
+- Payment management.
+- Dashboard information.
+- Platform settings.
 
 ## Installation
 
+### 1. Clone the repository
+
 ```bash
-git clone [YOUR_SERVER_REPOSITORY_URL]
-cd caterpro-server
+git clone https://github.com/the-abidkhan/CaterPro-Server.git
+```
+
+### 2. Open the project
+
+```bash
+cd CaterPro-Server
+```
+
+### 3. Install dependencies
+
+```bash
 npm install
 ```
 
-## Environment Variables
+### 4. Configure environment variables
 
 Create a `.env` file in the project root.
 
+Use the following variables:
+
 ```env
 PORT=5000
+
 MONGODB_URI=your_mongodb_connection_string
 DB_NAME=caterpro
 
-BETTER_AUTH_SECRET=your_secret_at_least_32_characters
+BETTER_AUTH_SECRET=replace_with_a_secret_at_least_32_characters
 BETTER_AUTH_URL=http://localhost:5000
+
 CLIENT_URL=http://localhost:3000
 
 GOOGLE_CLIENT_ID=your_google_client_id
@@ -56,44 +123,87 @@ STRIPE_WEBHOOK_SECRET=your_stripe_webhook_secret
 GEMINI_API_KEY=your_gemini_api_key
 ```
 
-Never commit your actual `.env` file or expose API secrets.
+Never commit real credentials or secret keys to GitHub.
+
+### 5. Start the development server
+
+```bash
+npm run dev
+```
+
+The API will run at:
+
+http://localhost:5000
 
 ## Available Scripts
 
 | Command | Description |
 |---|---|
-| `npm run dev` | Start development server |
+| `npm run dev` | Start development server with watch mode |
 | `npm run build` | Compile TypeScript |
-| `npm start` | Start production server |
+| `npm start` | Start the compiled server |
 | `npm run seed:packages` | Seed catering packages |
 
-## API Health Check
+## Project Architecture
 
-```text
-GET /health
-```
+The backend follows a structured Express and TypeScript architecture.
 
-Expected response:
+Main source directories include:
 
-```json
-{
-  "success": true,
-  "message": "CaterPro API is healthy"
-}
-```
+- `src/controllers` - Request handling and controller logic.
+- `src/services` - Application business logic.
+- `src/routes` - API route definitions.
+- `src/middlewares` - Authentication and access control.
+- `src/utils` - Shared utilities and seed scripts.
+
+## API Modules
+
+The backend provides API functionality for:
+
+- Authentication
+- Users
+- Catering packages
+- Bookings
+- Manager operations
+- Admin dashboard
+- Payments
+- AI assistant
+
+Main API route groups include:
+
+- `/api/packages`
+- `/api/bookings`
+- `/api/admin`
+- `/api/manager`
+
+## Database
+
+CaterPro uses MongoDB for application data and Better Auth authentication storage.
+
+Configure the MongoDB connection using `MONGODB_URI`.
+
+## Payment Workflow
+
+CaterPro follows a post-service payment workflow:
+
+1. Customer submits a booking request.
+2. Manager reviews and confirms the booking.
+3. Manager completes the catering service.
+4. Customer proceeds with the eligible payment.
+5. Backend calculates and verifies the payment.
+
+Payment calculations and verification are handled on the server.
 
 ## Deployment
 
-The backend is designed to be deployed on Render.
+The backend API is deployed on Vercel.
 
-Configure the production environment variables in the Render dashboard. Set `BETTER_AUTH_URL` to the deployed backend URL and `CLIENT_URL` to the deployed frontend URL.
+Live URL:
 
-## Project
+https://cater-pro-server-eight.vercel.app
 
-**Project Name:** CaterPro
+## Developer
 
-**Purpose:** Catering Service Management Platform
+**Md Abid Khan**
 
-**Frontend:** [YOUR_FRONTEND_LIVE_URL]
-
-**Backend:** [YOUR_BACKEND_LIVE_URL]
+Frontend & Full-Stack Web Developer
